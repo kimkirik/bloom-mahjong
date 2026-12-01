@@ -472,7 +472,7 @@ export default function Home() {
             setFeedback("");
             setWrongTiles([]);
           },
-          path && state.matched > old.matched ? 1350 : 1650,
+          path && state.matched > old.matched ? 950 : 1200,
         );
       }
       if (state.status === "stageclear") {
