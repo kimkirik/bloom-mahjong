@@ -197,8 +197,8 @@ header{height:58px}.brand b{font-size:25px}.brand .brand-sub{font-size:9px}nav b
 .tile-art{width:112%!important;height:112%!important;max-width:none!important;mix-blend-mode:normal;filter:saturate(1.18) contrast(1.06) drop-shadow(0 2px 1px #21442a38)}
 
 /* Keep the arcade impact, then clear the board quickly for the next pair. */
-.feedback-copy{animation-duration:.95s}
-.feedback-burst i{animation-duration:.78s}
-.arcade-word>span{animation-duration:.44s}
-.points-pop{animation-duration:.4s}
-.error-feedback .feedback-copy{animation-duration:1.2s}
+.feedback-copy{animation-duration:.5s}
+.feedback-burst i{animation-duration:.46s}
+.arcade-word>span{animation-duration:.28s}
+.points-pop{animation-duration:.26s}
+.error-feedback .feedback-copy{animation-duration:.9s}
