@@ -2,7 +2,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ic_bloom_launcher"
         android:label="BLOOM 마작"
+        android:roundIcon="@drawable/ic_bloom_launcher"
         android:theme="@style/Theme.BloomMahjong"
         android:usesCleartextTraffic="false">
         <activity
