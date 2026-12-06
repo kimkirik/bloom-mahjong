@@ -27,6 +27,7 @@ import {
   Leaf,
   Sparkles,
   Heart,
+  LogOut,
 } from "lucide-react";
 import {
   newGame,
@@ -947,6 +948,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
+              <small className="landing-version">BLOOM Mahjong v1.1.0 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1014,9 +1016,16 @@ export default function Home() {
             {ended(game.status) ? <Trophy /> : <RotateCcw />}{" "}
             {ended(game.status) ? "결과 보기" : "새 게임"}
           </button>
+          <button
+            className="exit-game"
+            onClick={() => show("restart")}
+            disabled={!started || !!overlay || ended(game.status)}
+          >
+            <LogOut /> 게임 종료
+          </button>
         </div>
         <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초
+          <Heart /> 한 쌍 +200점 · +2초 · v1.1.0 · © Kimkirik
         </span>
       </footer>
       {notice && (

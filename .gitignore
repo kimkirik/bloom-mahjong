@@ -45,5 +45,11 @@ next-env.d.ts
 /outputs/
 /work/
 
+# Android build machine state
+/android/.gradle/
+/android/app/build/
+/android/build/
+/android/local.properties
+
 # TypeScript incremental cache
 *.tsbuildinfo

@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.BloomMahjong" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#ffe493</item>
+        <item name="android:navigationBarColor">#071e1b</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

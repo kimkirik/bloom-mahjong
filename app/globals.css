@@ -202,3 +202,9 @@ header{height:58px}.brand b{font-size:25px}.brand .brand-sub{font-size:9px}nav b
 .arcade-word>span{animation-duration:.28s}
 .points-pop{animation-duration:.26s}
 .error-feedback .feedback-copy{animation-duration:.9s}
+
+/* A deliberate exit remains visually distinct from the fresh-game control. */
+.tools .exit-game{background:linear-gradient(#79505a,#593844);border-color:#ffb5c155;color:#fff0ed;box-shadow:0 4px 0 #352330,inset 0 1px 0 #ffdce31c}
+.tools .exit-game:hover:not(:disabled){background:linear-gradient(#93616c,#6c4350)}
+.landing-version{display:block;margin-top:13px;color:#a8cfbe;font:11px/1.4 Arial,sans-serif;letter-spacing:.2px}
+@media(max-width:650px){.tools .exit-game{font-size:0;padding:7px 9px}.tools .exit-game svg{width:16px;height:16px}}
