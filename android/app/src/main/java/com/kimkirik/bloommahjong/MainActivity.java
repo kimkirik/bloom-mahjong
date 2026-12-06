@@ -5,8 +5,9 @@ import android.app.Activity;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.View;
-import android.view.Window;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -15,7 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private static final String GAME_URL = "https://bloom-mahjong.vercel.app/";
+    private static final String GAME_URL = "https://bloom-mahjong.vercel.app/?apk=1";
     private WebView webView;
     private TextView errorView;
 
@@ -37,6 +38,7 @@ public class MainActivity extends Activity {
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
         webView.getSettings().setLoadWithOverviewMode(true);
         webView.getSettings().setUseWideViewPort(true);
+        webView.addJavascriptInterface(new GameBridge(), "BloomApp");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
@@ -44,7 +46,7 @@ public class MainActivity extends Activity {
             }
         });
         errorView = new TextView(this);
-        errorView.setText("BLOOM 마작을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\nBLOOM Mahjong v1.1.0 · © Kimkirik");
+        errorView.setText("BLOOM 마작을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\nBLOOM Mahjong v1.1.2 · © Kimkirik");
         errorView.setTextColor(Color.rgb(239, 248, 224));
         errorView.setTextSize(18);
         errorView.setGravity(17);
@@ -77,6 +79,16 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         );
+    }
+
+    private final class GameBridge {
+        @JavascriptInterface
+        public void exitGame() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) finishAndRemoveTask();
+                else finish();
+            });
+        }
     }
 
     @Override

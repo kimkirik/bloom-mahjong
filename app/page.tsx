@@ -206,6 +206,7 @@ export default function Home() {
   const [feedbackId, setFeedbackId] = useState(0),
     [wrongTiles, setWrongTiles] = useState<number[]>([]);
   const [combo, setCombo] = useState(0);
+  const [apkMode, setApkMode] = useState(false);
   const comboRef = useRef(0),
     warningRef = useRef(false),
     tickRef = useRef(-1);
@@ -258,6 +259,19 @@ export default function Home() {
     setOverlay(null);
     if (startedRef.current) resume();
   }, [resume]);
+  const exitImmediately = useCallback(() => {
+    freeze();
+    stopBackgroundMusic();
+    const appWindow = window as typeof window & {
+      BloomApp?: { exitGame: () => void };
+    };
+    if (appWindow.BloomApp) {
+      appWindow.BloomApp.exitGame();
+      return;
+    }
+    window.open("", "_self");
+    window.close();
+  }, [freeze]);
   const inform = useCallback((message: string) => {
     setNotice(message);
   }, []);
@@ -266,6 +280,9 @@ export default function Home() {
     const t = setTimeout(() => setNotice(""), 4200);
     return () => clearTimeout(t);
   }, [notice]);
+  useEffect(() => {
+    setApkMode(new URLSearchParams(window.location.search).get("apk") === "1");
+  }, []);
   useEffect(() => {
     volumeRef.current = volume;
   }, [volume]);
@@ -750,7 +767,7 @@ export default function Home() {
   const paused = started && !!overlay && game.status === "playing";
   return (
     <main
-      className={`game-app ${!started ? "landing-mode" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
+      className={`game-app ${apkMode ? "apk-mode" : ""} ${!started ? "landing-mode" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
     >
       <div className="garden-lights" aria-hidden="true">
         <i />
@@ -948,7 +965,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">BLOOM Mahjong v1.1.0 · © Kimkirik</small>
+              <small className="landing-version">BLOOM Mahjong v1.1.1 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1025,7 +1042,7 @@ export default function Home() {
           </button>
         </div>
         <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초 · v1.1.0 · © Kimkirik
+          <Heart /> 한 쌍 +200점 · +2초 · v1.1.1 · © Kimkirik
         </span>
       </footer>
       {notice && (
@@ -1172,13 +1189,16 @@ export default function Home() {
       )}
       {overlay === "restart" && (
         <Modal label="게임 마치기" close={close}>
-          <h2>이번 게임을 마칠까요?</h2>
+          <h2>게임을 종료할까요?</h2>
           <p className="modal-intro">
-            지금까지 얻은 {fmt(game.score)}점을 저장한 뒤<br />
-            새로운 게임을 시작할 수 있어요.
+            지금까지 얻은 {fmt(game.score)}점을 저장하거나<br />
+            바로 게임을 종료할 수 있어요.
           </p>
           <button className="primary wide" onClick={() => act("quit")}>
             <Flag /> 게임 마치고 점수 확인
+          </button>
+          <button className="text-button wide immediate-exit" onClick={exitImmediately}>
+            <LogOut /> 바로 종료
           </button>
           <button className="text-button wide" onClick={close}>
             계속 플레이
