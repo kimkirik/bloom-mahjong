@@ -965,7 +965,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">BLOOM Mahjong v1.1.1 · © Kimkirik</small>
+              <small className="landing-version">BLOOM Mahjong v1.1.3 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1042,7 +1042,7 @@ export default function Home() {
           </button>
         </div>
         <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초 · v1.1.1 · © Kimkirik
+          <Heart /> 한 쌍 +200점 · +2초 · v1.1.3 · © Kimkirik
         </span>
       </footer>
       {notice && (
@@ -1189,20 +1189,31 @@ export default function Home() {
       )}
       {overlay === "restart" && (
         <Modal label="게임 마치기" close={close}>
-          <h2>게임을 종료할까요?</h2>
-          <p className="modal-intro">
-            지금까지 얻은 {fmt(game.score)}점을 저장하거나<br />
-            바로 게임을 종료할 수 있어요.
-          </p>
-          <button className="primary wide" onClick={() => act("quit")}>
-            <Flag /> 게임 마치고 점수 확인
-          </button>
-          <button className="text-button wide immediate-exit" onClick={exitImmediately}>
-            <LogOut /> 바로 종료
-          </button>
-          <button className="text-button wide" onClick={close}>
-            계속 플레이
-          </button>
+          <div className="exit-panel">
+            <div className="exit-panel-head">
+              <span className="exit-panel-icon"><Flag /></span>
+              <span className="eyebrow">GARDEN CHECKPOINT</span>
+              <h2>정원을 잠시 떠날까요?</h2>
+              <p>현재 <b>{fmt(game.score)}점</b>이에요. 원하는 방법을 골라 주세요.</p>
+            </div>
+            <div className="exit-actions">
+              <button className="exit-action exit-save" onClick={() => act("quit")}>
+                <span className="exit-action-icon"><Trophy /></span>
+                <span><b>게임 마치고 점수 확인</b><small>점수를 저장하고 결과를 볼게요</small></span>
+                <span className="exit-arrow" aria-hidden="true">→</span>
+              </button>
+              <button className="exit-action exit-quit" onClick={exitImmediately}>
+                <span className="exit-action-icon"><LogOut /></span>
+                <span><b>바로 종료</b><small>저장하지 않고 게임을 닫아요</small></span>
+                <span className="exit-arrow" aria-hidden="true">→</span>
+              </button>
+              <button className="exit-action exit-continue" onClick={close}>
+                <span className="exit-action-icon"><Play /></span>
+                <span><b>계속 플레이</b><small>정원으로 바로 돌아갈게요</small></span>
+                <span className="exit-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
         </Modal>
       )}
       {overlay === "clear" && (
