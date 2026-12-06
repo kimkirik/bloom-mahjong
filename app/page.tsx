@@ -965,7 +965,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">BLOOM Mahjong v1.1.4 · © Kimkirik</small>
+              <small className="landing-version">BLOOM Mahjong v1.1.5 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1042,7 +1042,7 @@ export default function Home() {
           </button>
         </div>
         <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초 · v1.1.4 · © Kimkirik
+          <Heart /> 한 쌍 +200점 · +2초 · v1.1.5 · © Kimkirik
         </span>
       </footer>
       {notice && (

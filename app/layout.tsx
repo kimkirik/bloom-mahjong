@@ -14,8 +14,8 @@ export const metadata: Metadata = {
     "codex-preview": "development",
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/bloom-icon.png",
+    shortcut: "/bloom-icon.png",
   },
 };
 
