@@ -1038,10 +1038,13 @@ export default function Home() {
         {!started && (
           <div className="start-veil">
             <div className="start-card">
-              <div className="start-emblem" aria-hidden="true">
-                <span className="emblem-ring" />
-                <Flower2 />
-                <i>✦</i>
+              <div className="start-bouquet" aria-hidden="true">
+                {[0, 17, 3].map((type, i) => (
+                  <div className={`bouquet-tile bouquet-${i}`} key={type}>
+                    <span className="tile-art" style={artStyle(type)} />
+                  </div>
+                ))}
+                <Sparkles />
               </div>
               <h1><em>라스트가든</em><span>키릭의 짝 맞추기 사천성게임</span></h1>
               <button
