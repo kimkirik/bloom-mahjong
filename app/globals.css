@@ -346,3 +346,29 @@ header nav button,footer .tools button{white-space:nowrap}
  footer .tools button{padding:5px 8px!important;font-size:11px!important;gap:4px!important}
  footer .tools button kbd,.footer-note{display:none!important}
 }
+
+
+/* === 종료·결과·일시정지·클리어 팝업 한눈에 보기 컴팩트 레이아웃 === */
+.compact-modal{padding:6px 0 2px}
+.compact-modal h2{margin:4px 0 6px!important;font-size:24px!important}
+.compact-sub{margin:0 0 12px!important;font-size:14px;color:#cde4d6}
+.compact-actions{display:grid;gap:8px}
+.compact-exit .exit-panel-head{padding:0 0 10px!important}
+.compact-exit .exit-panel-head h2{margin:2px 0 4px!important;font-size:24px!important}
+.compact-exit-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:6px!important}
+.compact-exit-grid .exit-action{min-height:54px!important;grid-template-columns:36px 1fr!important;gap:8px!important;padding:8px 10px!important;border-radius:14px!important}
+.compact-exit-grid .exit-action-icon{width:36px!important;height:36px!important;border-radius:10px!important}
+.compact-exit-grid .exit-action-icon svg{width:19px!important;height:19px!important}
+.compact-exit-grid .exit-action b{font-size:16px!important;white-space:nowrap}
+.compact-end{padding-top:8px!important}
+.compact-end h2{margin:0 0 6px!important;font-size:24px!important;padding-right:26px}
+.compact-end .result-score{margin:4px 0 6px!important;font-size:38px!important;line-height:1.1}
+.compact-end .result-detail{margin:0 0 10px!important;padding:6px 12px!important;gap:16px!important;font-size:13px!important}
+.compact-end .save-note{margin:0 0 10px!important;font-size:12px!important}
+.compact-save-form{margin:0 0 10px!important;width:100%}
+.compact-save-row{display:flex;gap:8px;align-items:stretch}
+.compact-save-row input{flex:1;min-width:0;margin:0!important;padding:10px 12px!important;height:44px}
+.compact-save-row button{flex-shrink:0;padding:0 18px!important;height:44px;white-space:nowrap}
+.inline-rank-btn{display:inline-flex!important;margin-left:6px;padding:3px 9px!important;font-size:12px!important}
+.end-quick-actions{display:flex;gap:8px;width:100%;margin-top:4px}
+.end-quick-actions button{flex:1;padding:11px 14px!important;min-height:44px;white-space:nowrap}

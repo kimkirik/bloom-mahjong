@@ -22,7 +22,6 @@ import {
   RotateCcw,
   X,
   Check,
-  Flag,
   Clock,
   Leaf,
   Sparkles,
@@ -1295,53 +1294,47 @@ export default function Home() {
       )}
       {overlay === "pause" && (
         <Modal label="일시정지" close={close}>
-          <div className="center-modal">
-            <Pause className="modal-symbol" />
-            <span className="eyebrow">TAKE A BREATH</span>
-            <h2>잠시 쉬어 가세요.</h2>
-            <p>시간도 함께 멈춰 있어요.</p>
-            <button className="primary wide" onClick={close}>
-              <Play /> 계속하기
-            </button>
-            <button className="text-button" onClick={() => show("restart")}>
-              이번 게임 마치기
-            </button>
+          <div className="center-modal compact-modal">
+            <h2>일시정지</h2>
+            <p className="compact-sub">시간이 멈춰 있어요.</p>
+            <div className="compact-actions">
+              <button className="primary wide" onClick={close}>
+                <Play /> 계속하기
+              </button>
+              <button className="text-button wide" onClick={() => show("restart")}>
+                게임 마치기
+              </button>
+            </div>
           </div>
         </Modal>
       )}
       {overlay === "restart" && (
         <Modal label="게임 마치기" close={close}>
-          <div className="exit-panel">
+          <div className="exit-panel compact-exit">
             <div className="exit-panel-head">
-              <span className="exit-panel-icon"><Flag /></span>
-              <span className="eyebrow">GARDEN CHECKPOINT</span>
-              <h2>정원을 잠시 떠날까요?</h2>
-              <p>현재 <b>{fmt(game.score)}점</b>이에요. 원하는 방법을 골라 주세요.</p>
+              <h2>게임을 마칠까요?</h2>
+              <p>현재 <b>{fmt(game.score)}점</b></p>
             </div>
-            <div className="exit-actions">
+            <div className="exit-actions compact-exit-grid">
               <button
                 className="exit-action exit-restart"
                 onClick={() => void start(false)}
                 disabled={starting}
               >
                 <span className="exit-action-icon"><RotateCcw /></span>
-                <span><b>새 게임 바로 시작</b><small>1단계부터 새로운 정원을 시작해요</small></span>
-                <span className="exit-arrow" aria-hidden="true">→</span>
+                <b>새 게임</b>
               </button>
               <button className="exit-action exit-save" onClick={() => act("quit")}>
                 <span className="exit-action-icon"><Trophy /></span>
-                <span><b>게임 마치고 점수 확인</b><small>점수를 저장하고 결과를 볼게요</small></span>
-                <span className="exit-arrow" aria-hidden="true">→</span>
+                <b>점수 저장</b>
               </button>
               <button className="exit-action exit-quit" onClick={exitImmediately}>
                 <span className="exit-action-icon"><LogOut /></span>
-                <span><b>{apkMode ? "바로 종료" : "처음 화면으로"}</b><small>{apkMode ? "저장하지 않고 앱을 닫아요" : "저장하지 않고 타이틀로 돌아가요"}</small></span>
-                <span className="exit-arrow" aria-hidden="true">→</span>
+                <b>{apkMode ? "앱 종료" : "처음 화면"}</b>
               </button>
               <button className="exit-action exit-continue" onClick={close}>
                 <span className="exit-action-icon"><Play /></span>
-                <span><b>계속 플레이</b><small>정원으로 바로 돌아갈게요</small></span>
-                <span className="exit-arrow" aria-hidden="true">→</span>
+                <b>계속하기</b>
               </button>
             </div>
           </div>
@@ -1349,15 +1342,13 @@ export default function Home() {
       )}
       {overlay === "clear" && (
         <Modal label="스테이지 완료">
-          <div className="center-modal">
-            <Flower2 className="modal-symbol" />
-            <span className="eyebrow">GARDEN COMPLETE</span>
-            <h2>{game.stage}번째 정원을 완성했어요.</h2>
+          <div className="center-modal compact-modal">
+            <h2>{game.stage}단계 정원 완성!</h2>
             <div className="result-score">
               {fmt(game.score)}
               <span>점</span>
             </div>
-            <p>
+            <p className="compact-sub">
               완료 보너스 <b>+{fmt(game.bonus)}점</b>
             </p>
             <button className="primary wide" onClick={() => act("next")}>
@@ -1397,36 +1388,15 @@ export default function Home() {
       )}
       {overlay === "end" && (
         <Modal label="점수 저장" close={close}>
-          <div className="center-modal end-modal">
-            <button
-              className="primary wide new-game-cta"
-              type="button"
-              disabled={starting}
-              onClick={() => start(false)}
-            >
-              <Play /> 새 게임 시작
-            </button>
-            <button
-              className="text-button wide end-fullscreen"
-              type="button"
-              onClick={() => void requestLandscape(true)}
-            >
-              <Maximize /> 가로 전체화면으로 보기
-            </button>
-            <Trophy className="modal-symbol" />
-            <span className="eyebrow">
-              {game.status === "won"
-                ? "ALL GARDENS COMPLETE"
-                : "YOUR GARDEN RECORD"}
-            </span>
+          <div className="center-modal end-modal compact-end">
             <h2>
               {game.status === "won"
-                ? `${game.stageCount}개 정원을 모두 완성했어요!`
+                ? `${game.stageCount}개 정원 모두 완성!`
                 : game.status === "timeout"
-                  ? "시간이 다 되었어요."
+                  ? "시간이 다 되었어요"
                   : game.status === "stuck"
-                    ? "연결할 수 있는 짝이 없어요."
-                    : "이번 정원의 기록"}
+                    ? "연결할 짝이 없어요"
+                    : "이번 정원 기록"}
             </h2>
             <div className="result-score">
               {fmt(game.score)}
@@ -1434,68 +1404,79 @@ export default function Home() {
             </div>
             <div className="result-detail">
               <span>
-                도달 단계{" "}
-                <b>
-                  {game.stage} / {game.stageCount}
-                </b>
+                도달 <b>{game.stage}/{game.stageCount}탄</b>
               </span>
               <span>
-                맞춘 타일 <b>{game.matched * 2}장</b>
+                타일 <b>{game.matched * 2}장</b>
               </span>
             </div>
             {stageTest || localOnly ? (
               <p className="save-note">
                 {stageTest
-                  ? "9탄 라스트 가든 테스트 결과예요. 위 '새 게임 시작' 버튼을 누르면 정식 게임을 시작하고 점수를 기록할 수 있어요."
-                  : "온라인 기록 서버가 새 9탄을 반영하는 중이라, 이 판의 결과는 이 기기에서만 확인할 수 있어요."}
+                  ? "9탄 테스트 판이에요. 정식 게임에서 기록을 저장할 수 있어요."
+                  : "로컬 판 결과예요."}
               </p>
             ) : !saved ? (
               <form
+                className="compact-save-form"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void save();
                 }}
               >
-                <h3>점수를 저장할까요?</h3>
-                <label className="name-label" htmlFor="player-name">
-                  기록에 남길 이름
-                </label>
-                <input
-                  id="player-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="이름을 입력하세요"
-                  maxLength={16}
-                  required
-                  autoComplete="nickname"
-                  disabled={saving}
-                />
-                <p className="save-note">
-                  점수는 플레이 결과로 자동 입력됩니다.
-                </p>
+                <div className="compact-save-row">
+                  <input
+                    id="player-name"
+                    aria-label="기록에 남길 이름"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="이름 입력 (최대 16자)"
+                    maxLength={16}
+                    required
+                    autoComplete="nickname"
+                    disabled={saving}
+                  />
+                  <button
+                    className="primary"
+                    type="submit"
+                    disabled={saving}
+                  >
+                    {saving ? "저장 중…" : "저장"}
+                  </button>
+                </div>
                 {saveError && (
                   <p className="error" role="alert">
                     {saveError}
                   </p>
                 )}
-                <button
-                  className="primary wide"
-                  type="submit"
-                  disabled={saving}
-                >
-                  {saving ? "점수를 저장하는 중…" : "점수 저장하기"}
-                </button>
               </form>
             ) : (
-              <>
-                <div className="saved-message" role="status">
-                  <Check /> {name}님의 점수를 저장했어요.
-                </div>
-                <button className="primary wide" onClick={openScores}>
-                  <Trophy /> 기록실에서 보기
+              <div className="saved-message" role="status">
+                <Check /> {name}님 점수 저장 완료!{" "}
+                <button type="button" className="text-button inline-rank-btn" onClick={openScores}>
+                  기록실 보기
                 </button>
-              </>
+              </div>
             )}
+            <div className="end-quick-actions">
+              <button
+                className="primary"
+                type="button"
+                disabled={starting}
+                onClick={() => start(false)}
+              >
+                <Play /> 새 게임
+              </button>
+              {!apkMode && (
+                <button
+                  className="text-button end-fullscreen"
+                  type="button"
+                  onClick={() => void requestLandscape(true)}
+                >
+                  <Maximize /> 전체화면
+                </button>
+              )}
+            </div>
           </div>
         </Modal>
       )}
