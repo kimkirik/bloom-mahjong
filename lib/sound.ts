@@ -1,9 +1,9 @@
 let context:AudioContext|null=null;
 let musicBus:GainNode|null=null,musicWanted=false,musicVolume=.52,musicStage=1,musicLoop:ReturnType<typeof setTimeout>|null=null;
 const STAGE_THEMES=[
- [262,100,'triangle',[0,4,7,11,7,4,2,4]], [294,106,'sine',[0,3,7,10,7,3,5,3]], [330,112,'triangle',[0,4,9,7,4,11,9,7]],
- [349,118,'sine',[0,7,4,11,7,9,4,2]], [392,122,'triangle',[0,4,7,12,7,4,9,7]], [440,126,'sine',[0,3,7,10,12,10,7,3]],
- [247,132,'triangle',[0,7,10,7,3,10,7,5]], [370,138,'sine',[0,5,9,12,9,5,7,9]], [294,148,'sawtooth',[0,7,12,10,14,12,17,19]],
+ [262,104,'sawtooth',[0,3,7,10,12,10,7,3]], [294,110,'square',[0,4,7,10,14,12,10,7]], [330,116,'sawtooth',[0,3,7,9,10,14,12,10]],
+ [349,120,'square',[0,4,7,11,14,11,9,7]], [392,124,'sawtooth',[0,3,7,10,15,14,10,7]], [440,128,'square',[0,4,7,10,12,14,12,10]],
+ [247,132,'sawtooth',[0,3,7,10,12,15,14,10]], [370,136,'square',[0,4,7,11,14,16,14,11]], [294,144,'sawtooth',[0,3,7,10,14,17,14,10]],
 ] as const;
 function haltMusic(){
  if(musicLoop){clearTimeout(musicLoop);musicLoop=null;}
@@ -18,15 +18,16 @@ function stageTone(c:AudioContext,bus:GainNode,f:number,at:number,d:number,type:
 function playStageBar(){
  if(!context||!musicBus||!musicWanted||context.state!=='running')return;
  const c=context,bus=musicBus,[root,bpm,wave,melody]=STAGE_THEMES[(musicStage-1)%STAGE_THEMES.length],beat=60/bpm,bar=beat*4,at=c.currentTime+.04;
- // A 16-bar orchestral suite per garden: distinct melody, harmony, bass and percussion
- // arrangement cycles for at least 30 seconds before the piece repeats.
- const phrase=musicPhrase++%16,scale=[0,2,4,5,7,9,11],chords=[[0,2,4],[5,0,2],[3,5,0],[4,6,1]],chord=chords[Math.floor(phrase/4)%4];
- melody.forEach((step,i)=>{const variation=phrase%4===3&&i%2===1?-2:phrase%4===2&&i%3===0?2:0;const f=root*2**((step+variation)/12),t=at+i*beat*.5;stageTone(c,bus,f,t,beat*.42,wave,musicStage===9?.075:.06,(i%2?.22:-.22));if(i%2===0)stageTone(c,bus,f/2,t,beat*.36,'triangle',.035,0);});
- chord.forEach((interval,n)=>stageTone(c,bus,root*2**((scale[interval]+(phrase%2?12:0)-12)/12),at,bar*.92,'sine',.028,(n-1)*.2));
+ // A 16-bar funky jazz suite: swing syncopation, walking bass and brass-like stabs.
+ const phrase=musicPhrase++%16,scale=[0,2,3,4,7,9,10],chords=[[0,2,4,6],[5,0,2,4],[3,5,0,2],[4,6,1,3]],chord=chords[Math.floor(phrase/4)%4];
+ melody.forEach((step,i)=>{const variation=phrase%4===3&&i%2===1?-2:phrase%4===2&&i%3===0?2:0;const f=root*2**((step+variation)/12),t=at+i*beat*.5+(i%2?beat*.09:0);stageTone(c,bus,f,t,beat*.28,wave,musicStage===9?.082:.07,(i%2?.28:-.28));if(i%2===0)stageTone(c,bus,f/2,t,beat*.25,'triangle',.028,0);});
+ chord.forEach((interval,n)=>stageTone(c,bus,root*2**((scale[interval]-12)/12),at,bar*.92,'sawtooth',.016,(n-1.5)*.18));
  for(let beatIndex=0;beatIndex<4;beatIndex++){
   const t=at+beatIndex*beat;
-  stageTone(c,bus,root/4,t,beat*.42,'triangle',beatIndex===0?.12:.065,0);
-  if(beatIndex===1||beatIndex===3)stageTone(c,bus,root*3,t,beat*.15,'sine',.023,beatIndex===1?-.5:.5);
+  const walk=[0,7,10,5][(beatIndex+phrase)%4];
+  stageTone(c,bus,root/4*2**(walk/12),t,beat*.36,'triangle',beatIndex===0?.14:.09,0);
+  // clipped brass chords land on the swung offbeats
+  if(beatIndex===1||beatIndex===3)chord.slice(0,3).forEach((interval,n)=>stageTone(c,bus,root*2**((scale[interval]+12)/12),t+beat*.5,beat*.18,'sawtooth',.032,(n-1)*.35));
  }
  musicLoop=setTimeout(playStageBar,Math.max(300,(bar-.08)*1000));
 }
