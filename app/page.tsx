@@ -58,6 +58,7 @@ type Overlay =
   | "restart"
   | "end"
   | "clear"
+  | "finale"
   | null;
 type Score = {
   id: string;
@@ -496,8 +497,10 @@ export default function Home() {
       if (state.status === "stageclear") {
         sound("win", volumeRef.current);
         show("clear");
+      } else if (state.status === "won") {
+        sound("finale", volumeRef.current);
+        show("finale");
       } else if (ended(state.status)) {
-        if (state.status === "won") sound("win", volumeRef.current);
         show("end");
       } else if (kind === "next") {
         comboRef.current = 0;
@@ -965,7 +968,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">BLOOM Mahjong v1.1.5 · © Kimkirik</small>
+              <small className="landing-version">BLOOM Mahjong v1.1.6 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1042,7 +1045,7 @@ export default function Home() {
           </button>
         </div>
         <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초 · v1.1.5 · © Kimkirik
+          <Heart /> 한 쌍 +200점 · +2초 · v1.1.6 · © Kimkirik
         </span>
       </footer>
       {notice && (
@@ -1235,6 +1238,32 @@ export default function Home() {
           </div>
         </Modal>
       )}
+      {overlay === "finale" && (
+        <Modal label="모든 정원 완성">
+          <div className="finale-modal center-modal">
+            <div className="finale-rays" aria-hidden="true" />
+            <div className="finale-confetti" aria-hidden="true">
+              {Array.from({ length: 24 }, (_, i) => (
+                <i key={i} style={{ "--i": i } as CSSProperties} />
+              ))}
+            </div>
+            <div className="finale-crown" aria-hidden="true">✦</div>
+            <span className="eyebrow">GRAND GARDEN FINALE</span>
+            <h2>모든 정원을 피워냈어요!</h2>
+            <p className="finale-copy">꽃과 과일 친구들이 당신을 위해<br />신나는 카드 퍼레이드를 시작했어요.</p>
+            <div className="finale-score"><b>{fmt(game.score)}</b><span>점</span></div>
+            <div className="finale-dance-grid" aria-label="춤추는 꽃과 과일 카드">
+              {Array.from({ length: 12 }, (_, i) => {
+                const type = (i * 7 + 3) % MOTIFS.length;
+                return <span className="finale-card" key={i} style={{ "--i": i } as CSSProperties}><span className="tile-art" style={artStyle(type)} /></span>;
+              })}
+            </div>
+            <button className="primary wide finale-result" onClick={() => show("end")}>
+              <Trophy /> 점수 확인하고 기록하기
+            </button>
+          </div>
+        </Modal>
+      )}
       {overlay === "end" && (
         <Modal label="점수 저장" close={close}>
           <div className="center-modal end-modal">
@@ -1362,7 +1391,7 @@ export default function Home() {
                     <th>순위</th>
                     <th>이름</th>
                     <th>점수</th>
-                    <th>단계</th>
+                    <th>도달 탄</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1381,7 +1410,7 @@ export default function Home() {
                         </small>
                       </td>
                       <td>{fmt(s.score)}</td>
-                      <td>{s.stage}단계</td>
+                      <td><b className="rank-stage">{s.stage}탄</b></td>
                     </tr>
                   ))}
                 </tbody>

@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
             }
         });
         errorView = new TextView(this);
-        errorView.setText("BLOOM 마작을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\nBLOOM Mahjong v1.1.5 · © Kimkirik");
+        errorView.setText("BLOOM 마작을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\nBLOOM Mahjong v1.1.6 · © Kimkirik");
         errorView.setTextColor(Color.rgb(239, 248, 224));
         errorView.setTextSize(18);
         errorView.setGravity(17);

@@ -31,7 +31,7 @@ export function stopBackgroundMusic(){
 }
 export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicSource,musicReady:!!musicBuffer,musicError,track:'Run Amok — Kevin MacLeod'};}
 export async function unlockAudio(){try{context??=new AudioContext();if(context.state==='suspended')await context.resume();void loadMusic().catch(()=>{});}catch{}}
-type SoundKind='select'|'match'|'error'|'win'|'start'|'urgent'|'tick';
+type SoundKind='select'|'match'|'error'|'win'|'start'|'urgent'|'tick'|'finale';
 export function sound(kind:SoundKind,volume:number,streak=1){
  if(!context||volume<=0)return;
  const c=context,now=c.currentTime,master=c.createGain(),limiter=c.createDynamicsCompressor();
@@ -70,6 +70,12 @@ export function sound(kind:SoundKind,volume:number,streak=1){
  if(kind==='win'||kind==='start'){
   [523,659,784,1047,1319,1568].forEach((f,i)=>{bell(f,i*.075,.3,(i-2.5)*.15);tone(f/2,i*.075,.42,'triangle',.12);});
   [523,659,784].forEach(f=>tone(f,.5,.8,'triangle',.15));shimmer(.48,.6,.2);
+ }
+ if(kind==='finale'){
+  [262,330,392,523,659,784,1047].forEach((f,i)=>{tone(f,i*.082,.5,'sawtooth',.16,f*1.012,(i-3)*.12);bell(f*2,i*.082+.018,.18,(3-i)*.1);});
+  [392,494,587,784,988,1175].forEach((f,i)=>tone(f,.63+i*.055,.72,'triangle',.19,f,(i-2.5)*.16));
+  [1047,1319,1568,2093,2637].forEach((f,i)=>bell(f,.94+i*.048,.22,(i%2?.62:-.62)));
+  shimmer(.12,.45,.23);shimmer(.82,.72,.27);
  }
  setTimeout(()=>{master.disconnect();limiter.disconnect();},2000);
 }
