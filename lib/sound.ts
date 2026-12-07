@@ -17,12 +17,20 @@ function stageTone(c:AudioContext,bus:GainNode,f:number,at:number,d:number,type:
 }
 function playStageBar(){
  if(!context||!musicBus||!musicWanted||context.state!=='running')return;
- const c=context,bus=musicBus,[root,bpm,wave,melody]=STAGE_THEMES[(musicStage-1)%STAGE_THEMES.length],beat=60/bpm,at=c.currentTime+.04;
- // Every garden has its own root, tempo and melody. The final garden has a sharper brass-like lead.
- melody.forEach((step,i)=>{const t=at+i*beat*.5,f=root*2**(step/12);stageTone(c,bus,f,t,beat*.42,wave,musicStage===9?.075:.06,(i%2?.22:-.22));stageTone(c,bus,f/2,t,beat*.34,'triangle',.035,0);});
- [0,4].forEach((offset,i)=>[0,4,7].forEach((interval,n)=>stageTone(c,bus,root*2**(interval/12)/2,at+(offset+i)*beat,beat*1.7,'sine',.018,(n-1)*.18)));
- musicLoop=setTimeout(playStageBar,Math.max(300,(beat*4-.08)*1000));
+ const c=context,bus=musicBus,[root,bpm,wave,melody]=STAGE_THEMES[(musicStage-1)%STAGE_THEMES.length],beat=60/bpm,bar=beat*4,at=c.currentTime+.04;
+ // A 16-bar orchestral suite per garden: distinct melody, harmony, bass and percussion
+ // arrangement cycles for at least 30 seconds before the piece repeats.
+ const phrase=musicPhrase++%16,scale=[0,2,4,5,7,9,11],chords=[[0,2,4],[5,0,2],[3,5,0],[4,6,1]],chord=chords[Math.floor(phrase/4)%4];
+ melody.forEach((step,i)=>{const variation=phrase%4===3&&i%2===1?-2:phrase%4===2&&i%3===0?2:0;const f=root*2**((step+variation)/12),t=at+i*beat*.5;stageTone(c,bus,f,t,beat*.42,wave,musicStage===9?.075:.06,(i%2?.22:-.22));if(i%2===0)stageTone(c,bus,f/2,t,beat*.36,'triangle',.035,0);});
+ chord.forEach((interval,n)=>stageTone(c,bus,root*2**((scale[interval]+(phrase%2?12:0)-12)/12),at,bar*.92,'sine',.028,(n-1)*.2));
+ for(let beatIndex=0;beatIndex<4;beatIndex++){
+  const t=at+beatIndex*beat;
+  stageTone(c,bus,root/4,t,beat*.42,'triangle',beatIndex===0?.12:.065,0);
+  if(beatIndex===1||beatIndex===3)stageTone(c,bus,root*3,t,beat*.15,'sine',.023,beatIndex===1?-.5:.5);
+ }
+ musicLoop=setTimeout(playStageBar,Math.max(300,(bar-.08)*1000));
 }
+let musicPhrase=0;
 function beginMusic(){
  if(!context||context.state!=='running'||!musicWanted||musicBus)return;
  const c=context,bus=c.createGain();bus.gain.setValueAtTime(0,c.currentTime);bus.gain.linearRampToValueAtTime(musicVolume,c.currentTime+.32);bus.connect(c.destination);musicBus=bus;playStageBar();
@@ -30,7 +38,7 @@ function beginMusic(){
 export function setBackgroundMusic(enabled:boolean,volume=.52,stage=1){
  musicWanted=enabled;musicVolume=Math.max(0,Math.min(1,volume));
  if(!enabled){haltMusic();return;}
- if(musicBus&&musicStage!==stage)haltMusic();
+ if(musicBus&&musicStage!==stage){haltMusic();musicPhrase=0;}
  musicStage=Math.max(1,Math.min(STAGE_THEMES.length,stage));
  if(musicBus&&context){musicBus.gain.setTargetAtTime(musicVolume,context.currentTime,.15);return;}
  beginMusic();
