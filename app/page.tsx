@@ -424,14 +424,6 @@ export default function Home() {
       setLoadingScores(false);
     }
   }, []);
-  const toggleFullscreen = useCallback(async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch {
-      inform("브라우저 메뉴의 전체화면 또는 F11 키를 사용해 주세요.");
-    }
-  }, [inform]);
   const requestLandscape = useCallback(async (full: boolean) => {
     try {
       if (full && !document.fullscreenElement)
@@ -443,6 +435,18 @@ export default function Home() {
       // The game remains usable in its responsive landscape layout when a browser declines.
     }
   }, []);
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        // Re-entering fullscreen from an end/result screen must ask for landscape again.
+        await requestLandscape(true);
+      }
+    } catch {
+      inform("브라우저 메뉴의 전체화면 또는 F11 키를 사용해 주세요.");
+    }
+  }, [inform, requestLandscape]);
   useEffect(() => {
     const listener = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", listener);
@@ -1367,6 +1371,13 @@ export default function Home() {
               onClick={() => start(false)}
             >
               <Play /> 새 게임 시작
+            </button>
+            <button
+              className="text-button wide end-fullscreen"
+              type="button"
+              onClick={() => void requestLandscape(true)}
+            >
+              <Maximize /> 가로 전체화면으로 보기
             </button>
             <Trophy className="modal-symbol" />
             <span className="eyebrow">
