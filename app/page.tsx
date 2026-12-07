@@ -206,6 +206,7 @@ export default function Home() {
     [scoreError, setScoreError] = useState(""),
     [loadingScores, setLoadingScores] = useState(false);
   const [stageTest, setStageTest] = useState(false);
+  const [localOnly, setLocalOnly] = useState(false);
   const [feedbackId, setFeedbackId] = useState(0),
     [wrongTiles, setWrongTiles] = useState<number[]>([]);
   const [combo, setCombo] = useState(0);
@@ -431,6 +432,17 @@ export default function Home() {
       inform("브라우저 메뉴의 전체화면 또는 F11 키를 사용해 주세요.");
     }
   }, [inform]);
+  const requestLandscape = useCallback(async (full: boolean) => {
+    try {
+      if (full && !document.fullscreenElement)
+        await document.documentElement.requestFullscreen();
+      const orientation = (screen as Screen & { orientation?: { lock?: (value: string) => Promise<void> } }).orientation;
+      await orientation?.lock?.("landscape");
+    } catch {
+      // Chrome requires a user gesture and, on many phones, fullscreen before locking.
+      // The game remains usable in its responsive landscape layout when a browser declines.
+    }
+  }, []);
   useEffect(() => {
     const listener = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", listener);
@@ -440,8 +452,7 @@ export default function Home() {
     async (full = false) => {
       if (starting) return;
       await unlockAudio();
-      if (full && !document.fullscreenElement)
-        void document.documentElement.requestFullscreen().catch(() => {});
+      await requestLandscape(full);
       setStarting(true);
       setSaveError("");
       try {
@@ -467,6 +478,7 @@ export default function Home() {
         setCombo(0);
         setSaved(false);
         setStageTest(false);
+        setLocalOnly(false);
         setStarted(true);
         startedRef.current = true;
         overlayRef.current = null;
@@ -475,16 +487,42 @@ export default function Home() {
         lock.current = 0;
         sound("start", volumeRef.current);
       } catch (e) {
-        inform(
-          e instanceof Error
-            ? e.message
-            : "게임을 시작하지 못했습니다. 다시 시도해 주세요.",
-        );
+        const message = e instanceof Error ? e.message : "";
+        // The public score service can lag behind the static web game. Do not leave
+        // the player at a dead Start button: launch an explicitly local, unranked run.
+        if (message === "지원하지 않는 게임 구성입니다.") {
+          const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+          const state = newGame(seed, STAGE_COUNT);
+          session.current = null;
+          events.current = [];
+          g.current = state;
+          setGame(state);
+          setRemaining(state.remainingMs);
+          selectTile(null);
+          setFeedback("");
+          setEffect(null);
+          setWrongTiles([]);
+          comboRef.current = 0;
+          setCombo(0);
+          setSaved(false);
+          setStageTest(false);
+          setLocalOnly(true);
+          setStarted(true);
+          startedRef.current = true;
+          overlayRef.current = null;
+          setOverlay(null);
+          clock.current = { elapsed: 0, at: performance.now(), running: true };
+          lock.current = 0;
+          sound("start", volumeRef.current);
+          inform("9탄 게임을 시작했어요. 온라인 기록 서버가 갱신되는 동안 이 판은 기기 안에서만 저장돼요.");
+        } else {
+          inform(message || "게임을 시작하지 못했습니다. 다시 시도해 주세요.");
+        }
       } finally {
         setStarting(false);
       }
     },
-    [inform, starting, selectTile],
+    [inform, starting, selectTile, requestLandscape],
   );
   const act = useCallback(
     (kind: GameEvent["kind"], a?: number, b?: number) => {
@@ -1000,13 +1038,10 @@ export default function Home() {
         {!started && (
           <div className="start-veil">
             <div className="start-card">
-              <div className="start-bouquet" aria-hidden="true">
-                {[0, 17, 3].map((type, i) => (
-                  <div className={`bouquet-tile bouquet-${i}`} key={type}>
-                    <span className="tile-art" style={artStyle(type)} />
-                  </div>
-                ))}
-                <Sparkles />
+              <div className="start-emblem" aria-hidden="true">
+                <span className="emblem-ring" />
+                <Flower2 />
+                <i>✦</i>
               </div>
               <h1><em>라스트가든</em><span>키릭의 짝 맞추기 사천성게임</span></h1>
               <button
@@ -1360,9 +1395,9 @@ export default function Home() {
                 맞춘 타일 <b>{game.matched * 2}장</b>
               </span>
             </div>
-            {stageTest ? (
+            {stageTest || localOnly ? (
               <>
-                <p className="save-note">9탄 라스트 가든 테스트 결과예요. 정식 게임을 시작하면 점수를 기록할 수 있어요.</p>
+                <p className="save-note">{stageTest ? "9탄 라스트 가든 테스트 결과예요. 정식 게임을 시작하면 점수를 기록할 수 있어요." : "온라인 기록 서버가 새 9탄을 반영하는 중이라, 이 판의 결과는 이 기기에서만 확인할 수 있어요."}</p>
                 <button className="primary wide" type="button" onClick={() => start(false)}>
                   <Play /> 정식 게임 시작
                 </button>
