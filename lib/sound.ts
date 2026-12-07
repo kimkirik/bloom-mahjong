@@ -1,10 +1,13 @@
 let context:AudioContext|null=null;
 let musicBus:GainNode|null=null,musicWanted=false,musicVolume=.52,musicStage=1,musicLoop:ReturnType<typeof setTimeout>|null=null;
+// Four intentionally distinct cues: stages 1-3, 4-6, 7-8, and a tense stage 9 finale.
 const STAGE_THEMES=[
- [262,104,'sawtooth',[0,3,7,10,12,10,7,3]], [294,110,'square',[0,4,7,10,14,12,10,7]], [330,116,'sawtooth',[0,3,7,9,10,14,12,10]],
- [349,120,'square',[0,4,7,11,14,11,9,7]], [392,124,'sawtooth',[0,3,7,10,15,14,10,7]], [440,128,'square',[0,4,7,10,12,14,12,10]],
- [247,132,'sawtooth',[0,3,7,10,12,15,14,10]], [370,136,'square',[0,4,7,11,14,16,14,11]], [294,144,'sawtooth',[0,3,7,10,14,17,14,10]],
+ [262,112,'triangle',[0,3,7,10,12,10,7,3]],
+ [349,120,'triangle',[0,4,7,10,14,11,9,7]],
+ [392,126,'sine',[0,3,7,10,15,14,10,7]],
+ [247,144,'sawtooth',[0,1,6,7,10,13,7,1]],
 ] as const;
+const themeForStage=(stage:number)=>stage<=3?0:stage<=6?1:stage<=8?2:3;
 function haltMusic(){
  if(musicLoop){clearTimeout(musicLoop);musicLoop=null;}
  const bus=musicBus;musicBus=null;
@@ -17,10 +20,10 @@ function stageTone(c:AudioContext,bus:GainNode,f:number,at:number,d:number,type:
 }
 function playStageBar(){
  if(!context||!musicBus||!musicWanted||context.state!=='running')return;
- const c=context,bus=musicBus,[root,bpm,wave,melody]=STAGE_THEMES[(musicStage-1)%STAGE_THEMES.length],beat=60/bpm,bar=beat*4,at=c.currentTime+.04;
+ const c=context,bus=musicBus,[root,bpm,wave,melody]=STAGE_THEMES[themeForStage(musicStage)],beat=60/bpm,bar=beat*4,at=c.currentTime+.04;
  // A 16-bar funky jazz suite: swing syncopation, walking bass and brass-like stabs.
  const phrase=musicPhrase++%16,scale=[0,2,3,4,7,9,10],chords=[[0,2,4,6],[5,0,2,4],[3,5,0,2],[4,6,1,3]],chord=chords[Math.floor(phrase/4)%4];
- melody.forEach((step,i)=>{const variation=phrase%4===3&&i%2===1?-2:phrase%4===2&&i%3===0?2:0;const f=root*2**((step+variation)/12),t=at+i*beat*.5+(i%2?beat*.09:0);stageTone(c,bus,f,t,beat*.28,wave,musicStage===9?.082:.07,(i%2?.28:-.28));if(i%2===0)stageTone(c,bus,f/2,t,beat*.25,'triangle',.028,0);});
+ melody.forEach((step,i)=>{const variation=phrase%4===3&&i%2===1?-2:phrase%4===2&&i%3===0?2:0,f=root*2**((step+variation)/12),t=at+i*beat*.5+(i%2?beat*.09:0),tense=musicStage===9;stageTone(c,bus,f,t,beat*(tense?.42:.28),tense?'sawtooth':wave,tense?.105:.07,(i%2?.28:-.28));if(i%2===0)stageTone(c,bus,f/2,t,beat*.25,'triangle',.028,0);});
  chord.forEach((interval,n)=>stageTone(c,bus,root*2**((scale[interval]-12)/12),at,bar*.92,'sawtooth',.016,(n-1.5)*.18));
  for(let beatIndex=0;beatIndex<4;beatIndex++){
   const t=at+beatIndex*beat;
@@ -39,13 +42,13 @@ function beginMusic(){
 export function setBackgroundMusic(enabled:boolean,volume=.52,stage=1){
  musicWanted=enabled;musicVolume=Math.max(0,Math.min(1,volume));
  if(!enabled){haltMusic();return;}
- if(musicBus&&musicStage!==stage){haltMusic();musicPhrase=0;}
+ if(musicBus&&themeForStage(musicStage)!==themeForStage(stage)){haltMusic();musicPhrase=0;}
  musicStage=Math.max(1,Math.min(STAGE_THEMES.length,stage));
  if(musicBus&&context){musicBus.gain.setTargetAtTime(musicVolume,context.currentTime,.15);return;}
  beginMusic();
 }
 export function stopBackgroundMusic(){musicWanted=false;haltMusic();}
-export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicBus,musicReady:!!context,musicError:false,track:`직접 제작 정원 테마 ${musicStage}/9`};}
+export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicBus,musicReady:!!context,musicError:false,track:musicStage===9?'라스트 가든 긴장 테마':`펑키 재즈 테마 ${themeForStage(musicStage)+1}/3`};}
 export async function unlockAudio(){try{context??=new AudioContext();if(context.state==='suspended')await context.resume();}catch{}}
 type SoundKind='select'|'match'|'error'|'win'|'start'|'urgent'|'tick'|'finale';
 export function sound(kind:SoundKind,volume:number,streak=1){
