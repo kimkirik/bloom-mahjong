@@ -915,7 +915,7 @@ export default function Home() {
       <section className="game-top">
         <div className="garden-title">
           <span className="eyebrow">
-            <Sparkles /> FLOWER POP GARDEN
+            <Sparkles /> LAST GARDEN
           </span>
           <h1>
             {game.stage === game.stageCount
