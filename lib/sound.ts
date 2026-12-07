@@ -40,7 +40,7 @@ export function sound(kind:SoundKind,volume:number,streak=1){
  master.connect(limiter);limiter.connect(c.destination);
  // A soft music dip leaves room for the chimes, then restores the chosen volume.
  if(musicBus&&kind!=='select'&&kind!=='tick'){
-  const gain=musicBus.gain;gain.cancelScheduledValues(now);gain.setTargetAtTime(musicVolume*.57,now,.035);gain.setTargetAtTime(musicVolume,now+.38,.18);
+  const gain=musicBus.gain;gain.cancelScheduledValues(now);gain.setTargetAtTime(musicVolume*.57,now,.035);gain.setTargetAtTime(musicVolume,now+(kind==='finale'?4.2:.38),.18);
  }
  const tone=(frequency:number,delay:number,duration:number,type:OscillatorType='sine',level=.3,end=frequency,pan=0)=>{
   const osc=c.createOscillator(),gain=c.createGain(),stereo=c.createStereoPanner();
@@ -72,10 +72,12 @@ export function sound(kind:SoundKind,volume:number,streak=1){
   [523,659,784].forEach(f=>tone(f,.5,.8,'triangle',.15));shimmer(.48,.6,.2);
  }
  if(kind==='finale'){
-  [262,330,392,523,659,784,1047].forEach((f,i)=>{tone(f,i*.082,.5,'sawtooth',.16,f*1.012,(i-3)*.12);bell(f*2,i*.082+.018,.18,(3-i)*.1);});
-  [392,494,587,784,988,1175].forEach((f,i)=>tone(f,.63+i*.055,.72,'triangle',.19,f,(i-2.5)*.16));
-  [1047,1319,1568,2093,2637].forEach((f,i)=>bell(f,.94+i*.048,.22,(i%2?.62:-.62)));
-  shimmer(.12,.45,.23);shimmer(.82,.72,.27);
+  // Five-second victory fanfare: brass rise → sustained chords → sparkling finish.
+  [262,330,392,523,659,784,1047].forEach((f,i)=>{tone(f,i*.105,.62,'sawtooth',.22,f*1.015,(i-3)*.13);tone(f/2,i*.105,.7,'triangle',.11,f/2,(3-i)*.09);bell(f*2,i*.105+.025,.2,(3-i)*.12);});
+  [[523,659,784],[587,740,880],[659,831,988],[784,988,1175]].forEach((chord,i)=>chord.forEach((f,n)=>tone(f,1.05+i*.72,1.08,'sawtooth',.13,f,(n-1)*.28)));
+  [1047,1319,1568,2093,2637,3136].forEach((f,i)=>bell(f,3.85+i*.105,.25,(i%2?.66:-.66)));
+  [392,523,659,784].forEach((f,i)=>tone(f,4.45+i*.04,1.15,'triangle',.18,f,(i-1.5)*.22));
+  shimmer(.14,.62,.25);shimmer(1.7,.75,.22);shimmer(3.75,1.05,.3);shimmer(4.5,.9,.24);
  }
- setTimeout(()=>{master.disconnect();limiter.disconnect();},2000);
+ setTimeout(()=>{master.disconnect();limiter.disconnect();},kind==='finale'?6200:2000);
 }

@@ -350,6 +350,10 @@ export default function Home() {
       return !v;
     });
   };
+  const replayFinaleFanfare = useCallback(async () => {
+    await unlockAudio();
+    sound("finale", volumeRef.current);
+  }, []);
   const changeMusicVolume = (v: number) => {
     setMusicVolume(v);
     try {
@@ -1273,6 +1277,9 @@ export default function Home() {
             <h2>모든 정원을 피워냈어요!</h2>
             <p className="finale-copy">꽃과 과일 친구들이 당신을 위해<br />신나는 카드 퍼레이드를 시작했어요.</p>
             <div className="finale-score"><b>{fmt(game.score)}</b><span>점</span></div>
+            <button className="finale-fanfare" onClick={() => void replayFinaleFanfare()}>
+              <Volume2 /> 빵빠레 다시 듣기
+            </button>
             <div className="finale-dance-grid" aria-label="춤추는 꽃과 과일 카드">
               {Array.from({ length: 12 }, (_, i) => {
                 const type = (i * 7 + 3) % MOTIFS.length;
