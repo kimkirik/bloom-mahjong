@@ -40,6 +40,7 @@ import {
   STAGE_SECONDS,
   STAGE_COUNT,
   LEGACY_STAGE_COUNT,
+  stageTileCount,
   type GameState,
   type GameEvent,
   type Point,
@@ -273,9 +274,28 @@ export default function Home() {
       appWindow.BloomApp.exitGame();
       return;
     }
-    window.open("", "_self");
-    window.close();
-  }, [freeze]);
+    const fresh = newGame(47921);
+    session.current = null;
+    events.current = [];
+    g.current = fresh;
+    setGame(fresh);
+    setRemaining(fresh.remainingMs);
+    selectTile(null);
+    setFeedback("");
+    setEffect(null);
+    setWrongTiles([]);
+    if (effectTimer.current) clearTimeout(effectTimer.current);
+    comboRef.current = 0;
+    setCombo(0);
+    setSaved(false);
+    setStageTest(false);
+    setLocalOnly(false);
+    overlayRef.current = null;
+    setOverlay(null);
+    startedRef.current = false;
+    setStarted(false);
+    setNotice("처음 화면으로 돌아왔어요.");
+  }, [freeze, selectTile]);
   const inform = useCallback((message: string) => {
     setNotice(message);
   }, []);
@@ -455,10 +475,10 @@ export default function Home() {
   const start = useCallback(
     async (full = false) => {
       if (starting) return;
-      await unlockAudio();
-      await requestLandscape(full);
       setStarting(true);
       setSaveError("");
+      void unlockAudio();
+      if (full) void requestLandscape(true);
       try {
         const r = await fetch("/api/sessions", {
           method: "POST",
@@ -492,36 +512,37 @@ export default function Home() {
         sound("start", volumeRef.current);
       } catch (e) {
         const message = e instanceof Error ? e.message : "";
-        // The public score service can lag behind the static web game. Do not leave
-        // the player at a dead Start button: launch an explicitly local, unranked run.
-        if (message === "지원하지 않는 게임 구성입니다.") {
-          const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-          const state = newGame(seed, STAGE_COUNT);
-          session.current = null;
-          events.current = [];
-          g.current = state;
-          setGame(state);
-          setRemaining(state.remainingMs);
-          selectTile(null);
-          setFeedback("");
-          setEffect(null);
-          setWrongTiles([]);
-          comboRef.current = 0;
-          setCombo(0);
-          setSaved(false);
-          setStageTest(false);
-          setLocalOnly(true);
-          setStarted(true);
-          startedRef.current = true;
-          overlayRef.current = null;
-          setOverlay(null);
-          clock.current = { elapsed: 0, at: performance.now(), running: true };
-          lock.current = 0;
-          sound("start", volumeRef.current);
-          inform("9탄 게임을 시작했어요. 온라인 기록 서버가 갱신되는 동안 이 판은 기기 안에서만 저장돼요.");
-        } else {
-          inform(message || "게임을 시작하지 못했습니다. 다시 시도해 주세요.");
-        }
+        // If the score service is unavailable or lagging behind, launch a local unranked run
+        // instead of leaving the player stuck at the Start button.
+        const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+        const state = newGame(seed, STAGE_COUNT);
+        session.current = null;
+        events.current = [];
+        g.current = state;
+        setGame(state);
+        setRemaining(state.remainingMs);
+        selectTile(null);
+        setFeedback("");
+        setEffect(null);
+        setWrongTiles([]);
+        if (effectTimer.current) clearTimeout(effectTimer.current);
+        comboRef.current = 0;
+        setCombo(0);
+        setSaved(false);
+        setStageTest(false);
+        setLocalOnly(true);
+        setStarted(true);
+        startedRef.current = true;
+        overlayRef.current = null;
+        setOverlay(null);
+        clock.current = { elapsed: 0, at: performance.now(), running: true };
+        lock.current = 0;
+        sound("start", volumeRef.current);
+        inform(
+          message === "지원하지 않는 게임 구성입니다."
+            ? "9탄 게임을 시작했어요. 온라인 기록 서버가 갱신되는 동안 이 판은 기기 안에서만 저장돼요."
+            : "오프라인/로컬 모드로 게임을 시작했어요. 이 판은 기록 서버에 저장되지 않아요.",
+        );
       } finally {
         setStarting(false);
       }
@@ -619,6 +640,9 @@ export default function Home() {
       const first = selectedRef.current;
       if (first === null) {
         selectTile(i);
+        sound("select", volumeRef.current);
+      } else if (first === i) {
+        selectTile(null);
         sound("select", volumeRef.current);
       } else act("pair", first, i);
     },
@@ -862,7 +886,7 @@ export default function Home() {
   const paused = started && !!overlay && game.status === "playing";
   return (
     <main
-      className={`game-app ${apkMode ? "apk-mode" : ""} ${!started ? "landing-mode" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
+      className={`game-app ${apkMode ? "apk-mode" : ""} ${!started ? "landing-mode" : ""} ${started && game.stage === game.stageCount ? "final-garden" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
     >
       <div className="garden-lights" aria-hidden="true">
         <i />
@@ -893,6 +917,7 @@ export default function Home() {
               changeVolume(volume ? 0 : 0.8);
             }}
             aria-label={volume ? "효과음 끄기" : "효과음 켜기"}
+            aria-pressed={volume > 0}
             title="효과음 · M"
           >
             {volume ? <Volume2 /> : <VolumeX />}
@@ -917,13 +942,19 @@ export default function Home() {
           <span className="eyebrow">
             <Sparkles /> LAST GARDEN
           </span>
-          <h1>
-            {game.stage === game.stageCount
-              ? "라스트 가든 — 마지막 짝을 찾아요!"
-              : game.stage === 1
-              ? "꽃피는 콤보 타임!"
-              : `정원 ${game.stage}, 계속 피워봐요!`}
-          </h1>
+          {started ? (
+            <h1>
+              {game.stage === game.stageCount
+                ? "라스트 가든 — 마지막 짝을 찾아요!"
+                : game.stage === 1
+                ? "꽃피는 콤보 타임!"
+                : `정원 ${game.stage}, 계속 피워봐요!`}
+            </h1>
+          ) : (
+            <h2 className="garden-heading-idle">
+              꽃피는 콤보 타임!
+            </h2>
+          )}
         </div>
         <div className="stats">
           <div className="score-stat">
@@ -944,7 +975,7 @@ export default function Home() {
             <Flower2 aria-hidden="true" />
             <span>남은 타일</span>
             <strong data-testid="tile-count">
-              {count} <small>/ 120</small>
+              {count} <small>/ {stageTileCount(game.stage)}</small>
             </strong>
           </div>
         </div>
@@ -1010,14 +1041,20 @@ export default function Home() {
             {effect && (
               <svg
                 className="connection"
-                viewBox="0 0 1500 800"
+                viewBox="-100 -100 1700 1000"
                 preserveAspectRatio="none"
                 aria-hidden="true"
                 key={effect.id}
               >
                 <polyline
                   points={effect.path
-                    .map((p) => `${p.x * 100 + 50},${p.y * 100 + 50}`)
+                    .map((p) => {
+                      const cx =
+                        p.x < 0 ? -32 : p.x >= 15 ? 1532 : p.x * 100 + 50;
+                      const cy =
+                        p.y < 0 ? -32 : p.y >= 8 ? 832 : p.y * 100 + 50;
+                      return `${cx},${cy}`;
+                    })
                     .join(" ")}
                   fill="none"
                   stroke="#e1ffa4"
@@ -1062,7 +1099,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">라스트가든(키릭의 짝 맞추기 사천성게임) v1.2.0 · © Kimkirik</small>
+              <small className="landing-version">라스트가든(키릭의 짝 맞추기 사천성게임) v1.2.1 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1139,7 +1176,7 @@ export default function Home() {
           </button>
         </div>
         <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초 · v1.2.0 · © Kimkirik
+          <Heart /> 한 쌍 +200점 · +2초 · v1.2.1 · © Kimkirik
         </span>
       </footer>
       {notice && (
@@ -1176,45 +1213,33 @@ export default function Home() {
               <b>정확하게 맞출수록 여유롭게</b>
               <span>
                 한 쌍을 맞추면 200점과 2초를 얻고, 잘못된 짝을 고르면 10초가
-                줄어듭니다. 같은 타일을 두 번 눌러도 오답입니다. 콤보는 연속
-                성공 연출이며 점수 배수는 없습니다.
+                줄어듭니다. 선택한 타일을 한 번 더 누르면 선택이 취소됩니다.
               </span>
             </li>
             <li>
               <b>힌트는 게임 전체에서 세 번</b>
               <span>
                 힌트는 연결 가능한 한 쌍을 자동으로 없애며 점수와 시간을 똑같이
-                받습니다.
+                받습니다. 마지막 9단계에서는 힌트가 최대 1회로 제한됩니다.
               </span>
             </li>
             <li>
               <b>{game.stageCount}개의 정원</b>
               <span>
-                각 단계는 120장입니다. 제한 시간은 4분·3분이 번갈아 적용됩니다.
-                완료 시 단계 × 100점과 남은 초 × 10점이 추가됩니다.
+                1~8단계는 4분·3분이 번갈아 적용되며, 마지막 9단계(라스트 가든)는
+                꽃잎·다이아몬드 특수 배치(100장)와 1분 50초(힌트 최대 1회)로
+                진행됩니다. 완료 시 단계 × 100점과 남은 초 × 10점이 추가됩니다.
               </span>
             </li>
             <li>
               <b>짝이 막히면 자동으로 다시 섞기</b>
               <span>
                 연결할 수 있는 짝이 없으면 남은 카드를 자동으로 섞어 게임을
-                계속할 수 있어요. 시간이 다 되면 종료 후 이름을 입력해 점수를
-                저장할 수 있어요.
+                계속할 수 있어요. 시간이 다 되면 이름을 입력해 점수를 저장할 수
+                있어요.
               </span>
             </li>
           </ul>
-          <div className="rule-source">
-            규칙 참고:{" "}
-            <a
-              href="http://www.game24.co.kr/game.php?gamecode=mahjong"
-              target="_blank"
-              rel="noreferrer"
-            >
-              게임24 퍼즐마작2
-            </a>
-            <br />
-            원본 안내의 ‘3번’은 실제 판정 기준인 직선 3개로 적용했습니다.
-          </div>
           <div className="volume-control">
             <Volume2 size={18} />
             <label htmlFor="volume">효과음 크기</label>
@@ -1294,6 +1319,15 @@ export default function Home() {
               <p>현재 <b>{fmt(game.score)}점</b>이에요. 원하는 방법을 골라 주세요.</p>
             </div>
             <div className="exit-actions">
+              <button
+                className="exit-action exit-restart"
+                onClick={() => void start(false)}
+                disabled={starting}
+              >
+                <span className="exit-action-icon"><RotateCcw /></span>
+                <span><b>새 게임 바로 시작</b><small>1단계부터 새로운 정원을 시작해요</small></span>
+                <span className="exit-arrow" aria-hidden="true">→</span>
+              </button>
               <button className="exit-action exit-save" onClick={() => act("quit")}>
                 <span className="exit-action-icon"><Trophy /></span>
                 <span><b>게임 마치고 점수 확인</b><small>점수를 저장하고 결과를 볼게요</small></span>
@@ -1301,7 +1335,7 @@ export default function Home() {
               </button>
               <button className="exit-action exit-quit" onClick={exitImmediately}>
                 <span className="exit-action-icon"><LogOut /></span>
-                <span><b>바로 종료</b><small>저장하지 않고 게임을 닫아요</small></span>
+                <span><b>{apkMode ? "바로 종료" : "처음 화면으로"}</b><small>{apkMode ? "저장하지 않고 앱을 닫아요" : "저장하지 않고 타이틀로 돌아가요"}</small></span>
                 <span className="exit-arrow" aria-hidden="true">→</span>
               </button>
               <button className="exit-action exit-continue" onClick={close}>
@@ -1410,12 +1444,11 @@ export default function Home() {
               </span>
             </div>
             {stageTest || localOnly ? (
-              <>
-                <p className="save-note">{stageTest ? "9탄 라스트 가든 테스트 결과예요. 정식 게임을 시작하면 점수를 기록할 수 있어요." : "온라인 기록 서버가 새 9탄을 반영하는 중이라, 이 판의 결과는 이 기기에서만 확인할 수 있어요."}</p>
-                <button className="primary wide" type="button" onClick={() => start(false)}>
-                  <Play /> 정식 게임 시작
-                </button>
-              </>
+              <p className="save-note">
+                {stageTest
+                  ? "9탄 라스트 가든 테스트 결과예요. 위 '새 게임 시작' 버튼을 누르면 정식 게임을 시작하고 점수를 기록할 수 있어요."
+                  : "온라인 기록 서버가 새 9탄을 반영하는 중이라, 이 판의 결과는 이 기기에서만 확인할 수 있어요."}
+              </p>
             ) : !saved ? (
               <form
                 onSubmit={(e) => {
@@ -1513,7 +1546,16 @@ export default function Home() {
                         s.id === session.current?.id ? "own-score" : ""
                       }
                     >
-                      <td>{i < 3 ? <Trophy size={17} /> : i + 1}</td>
+                      <td>
+                        {i < 3 ? (
+                          <span className={`rank-badge rank-${i + 1}`}>
+                            <Trophy size={15} />
+                            <b>{i + 1}</b>
+                          </span>
+                        ) : (
+                          i + 1
+                        )}
+                      </td>
                       <td>
                         <b>{s.name}</b>
                         <small>

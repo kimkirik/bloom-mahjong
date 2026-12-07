@@ -250,3 +250,99 @@ header{height:58px}.brand b{font-size:25px}.brand .brand-sub{font-size:9px}nav b
 .bouquet-0{left:26px}
 .bouquet-1{left:122px}
 .bouquet-2{left:218px}
+
+
+/* === v1.2.1 UI/UX, 타일 그림 확대, 외곽 연결선, 9탄 라스트 가든 테마 & 모바일 반응형 보강 === */
+.garden-heading-idle{font-weight:500;font-size:26px;margin:8px 0 0;letter-spacing:-1px}
+
+/* 1. 타일 안 그림 크기 확대 + 외곽 연결선 여유 공간 확보 */
+.board{padding:clamp(16px,2.8vh,30px) clamp(24px,3.6vw,52px)!important;overflow:visible}
+.tile-grid{width:min(92%,186cqh)!important;aspect-ratio:2.02!important;position:relative;gap:clamp(2px,.38vw,5px)!important}
+.tile{padding:0!important}
+.tile-face{padding:0.5%!important}
+.tile-art{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;transform:scale(1.03);border-radius:6%}
+
+/* 2. 외곽 우회 연결선(x=-1..15, y=-1..8) 잘림 방지 */
+.connection{inset:auto!important;top:-12.5%!important;bottom:-12.5%!important;left:-6.6667%!important;right:-6.6667%!important;width:auto!important;height:auto!important;overflow:visible!important;z-index:6}
+
+/* 3. 콤보/오답 배너가 중앙 타일 시야를 가리지 않도록 상단 쪽으로 컴팩트 배치 */
+.feedback-layer{align-items:start!important;padding-top:clamp(74px,12vh,122px)!important}
+.feedback-layer .feedback-copy{transform:scale(.82);transform-origin:top center}
+
+/* 4. 결과 모달 닫기(X) 버튼 겹침 방지 */
+.end-modal{padding-top:30px!important}
+.end-modal .new-game-cta{margin:0 0 10px!important}
+
+/* 5. 게임 방법 모달 컴팩트 정리 (데스크톱 화면 넘침 최소화) */
+.modal .rules{gap:8px!important;margin:10px 0 12px!important}
+.modal .rules li{padding:8px 11px!important;font-size:13px!important;line-height:1.45!important}
+.modal .rule-demo{margin:8px 0 10px!important;padding:8px 12px!important}
+.modal .volume-control{margin-top:8px!important;padding:7px 11px!important}
+.modal .music-credit{margin:8px 0 10px!important}
+
+/* 6. 종료 모달 '새 게임 바로 시작' 버튼 스타일 */
+.exit-restart{background:linear-gradient(145deg,#5a9b7b,#35745f);border-color:#d8ffbe88;box-shadow:0 4px 0 #1b4b41,inset 0 1px 0 #efffdf44}
+.exit-restart .exit-action-icon{background:#ffffff24;color:#ecffc4}
+
+/* 7. 기록실 1~3위 금·은·동 순위 배지 */
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 8px;border-radius:999px;font-family:'BLOOM Jua',sans-serif;font-size:13px;line-height:1}
+.rank-badge b{font-weight:400}
+.rank-1{background:#ffd85c2e;color:#ffe27a;border:1px solid #ffe07266}
+.rank-2{background:#d7e4f026;color:#e3edf7;border:1px solid #d7e4f055}
+.rank-3{background:#e49b6c26;color:#f5b78c;border:1px solid #e49b6c55}
+
+/* 8. 9탄 '라스트 가든' 전용 밤하늘·황금 별빛 보스 스테이지 테마 */
+.game-app.final-garden{background:radial-gradient(ellipse at 50% 35%,#294f47 0%,#122d37 52%,#071624 100%)!important}
+.game-app.final-garden .board-shell{border-color:#f5d98e5e!important;background:radial-gradient(ellipse at center,#1d4b44 0%,#113036 66%,#091f2a 100%)!important;box-shadow:inset 0 0 0 5px #06182299,0 0 42px #f5d98e1e,0 18px 48px #0004!important}
+.game-app.final-garden .board-caption em{color:#ffe492!important}
+.game-app.final-garden .garden-title h1{color:#fff3c7!important;text-shadow:0 2px 14px #f5d98e4d}
+.game-app.final-garden .time-track span{background:linear-gradient(90deg,#f6d97e,#ff9d7a)!important}
+
+/* 9. 모바일 세로(<=760px) 및 가로(max-height:500px) 반응형 레이아웃 보강 */
+header nav button,footer .tools button{white-space:nowrap}
+@media(max-width:760px){
+ .game-app{padding:0 10px!important;min-height:100dvh!important}
+ header{height:auto!important;min-height:48px;padding:6px 0!important;gap:6px!important;flex-wrap:wrap}
+ .brand{gap:6px!important;min-width:0}
+ .brand b{font-size:17px!important;letter-spacing:1.5px!important;white-space:nowrap}
+ .brand .brand-sub{display:none!important}
+ header nav{gap:4px!important;flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+ header nav button{padding:6px 8px!important;font-size:12px!important;gap:4px!important;flex-shrink:0}
+ header nav button .music-label{display:none!important}
+ .game-top{padding:6px 2px!important;gap:6px!important;flex-wrap:wrap}
+ .garden-title .eyebrow{display:none!important}
+ .garden-title h1,.garden-heading-idle{font-size:16px!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .stats{gap:10px!important;width:100%;justify-content:space-between}
+ .stats>div{min-width:0!important;gap:2px!important}
+ .stats span{font-size:11px!important}
+ .stats strong{font-size:18px!important}
+ .board-caption{height:32px!important;padding:0 10px!important;font-size:12px!important}
+ .board{padding:10px 10px 12px!important}
+ .tile-grid{width:min(96%,190cqh)!important;gap:2px!important}
+ footer{min-height:auto!important;padding:6px 0 8px!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important}
+ footer .stage-track{justify-content:center}
+ footer .tools{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:5px!important;width:100%}
+ footer .tools button{padding:7px 9px!important;font-size:12px!important;gap:4px!important;flex:1 1 auto;justify-content:center}
+ footer .tools button kbd{display:none!important}
+ .footer-note{display:none!important}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .game-app{padding:0 10px!important;min-height:100dvh!important}
+ header{height:40px!important;padding:2px 0!important;gap:8px!important}
+ .brand b{font-size:16px!important;letter-spacing:1px!important}
+ .brand .brand-sub{display:none!important}
+ header nav{gap:4px!important}
+ header nav button{padding:4px 8px!important;font-size:11px!important;gap:4px!important}
+ .game-top{padding:2px 2px 4px!important}
+ .garden-title .eyebrow{display:none!important}
+ .garden-title h1,.garden-heading-idle{font-size:15px!important;margin:0!important}
+ .stats{gap:14px!important}
+ .stats>div{flex-direction:row!important;align-items:baseline!important;gap:5px!important;min-width:0!important}
+ .stats strong{font-size:17px!important}
+ .board-caption{height:24px!important;padding:0 10px!important;font-size:11px!important}
+ .board{padding:8px 20px 10px!important}
+ footer{min-height:38px!important;padding:3px 0!important;gap:6px!important}
+ footer .tools{gap:5px!important;flex-wrap:nowrap!important}
+ footer .tools button{padding:5px 8px!important;font-size:11px!important;gap:4px!important}
+ footer .tools button kbd,.footer-note{display:none!important}
+}

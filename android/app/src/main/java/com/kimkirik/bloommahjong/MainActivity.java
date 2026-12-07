@@ -3,6 +3,7 @@ package com.kimkirik.bloommahjong;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Build;
@@ -24,7 +25,7 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        enforceLandscape();
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.rgb(7, 30, 27));
         enterImmersiveMode();
@@ -46,7 +47,7 @@ public class MainActivity extends Activity {
             }
         });
         errorView = new TextView(this);
-        errorView.setText("라스트가든(키릭의 짝 맞추기 사천성게임)을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\n라스트가든(키릭의 짝 맞추기 사천성게임) v1.2.0 · © Kimkirik");
+        errorView.setText("라스트가든(키릭의 짝 맞추기 사천성게임)을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\n라스트가든(키릭의 짝 맞추기 사천성게임) v1.2.1 · © Kimkirik");
         errorView.setTextColor(Color.rgb(239, 248, 224));
         errorView.setTextSize(18);
         errorView.setGravity(17);
@@ -91,10 +92,33 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void enforceLandscape() {
+        if (getRequestedOrientation() != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        enforceLandscape();
+        enterImmersiveMode();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        enforceLandscape();
+        enterImmersiveMode();
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enterImmersiveMode();
+        if (hasFocus) {
+            enforceLandscape();
+            enterImmersiveMode();
+        }
     }
 
     @Override

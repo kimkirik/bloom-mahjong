@@ -1,4 +1,17 @@
 export const COLS = 15, ROWS = 8, TILE_COUNT = 120;
+// Stage 9 (Last Garden) uses a symmetric 100-tile petal-diamond silhouette
+// with rounded corners and an open central diamond courtyard.
+export const STAGE9_MASK: readonly number[] = [
+  0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,
+  0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,
+  1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,
+  1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,
+  1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,
+  1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,
+  0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,
+  0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,
+];
+export function stageTileCount(stage:number){return stage===STAGE_COUNT?100:TILE_COUNT;}
 // The public campaign is deliberately concise: eight gardens and one demanding final garden.
 // Keep the earlier six- and twenty-garden sessions replayable for saved score verification.
 export const STAGE_COUNT = 9, LEGACY_STAGE_COUNT = 6, ARCHIVE_STAGE_COUNT = 20, MAX_STAGE_COUNT = 20;
@@ -36,7 +49,55 @@ export function reshuffleBoard(board:number[],seed:number){
  const rest=[...tiles];rest.splice(rest.indexOf(first),1);rest.splice(rest.indexOf(first),1);
  return build([first,first,...shuffled(rest,rng)]);
 }
-export function makeBoard(seed:number,stage:number){if(!Number.isInteger(stage)||stage<1||stage>MAX_STAGE_COUNT)throw new Error('존재하지 않는 단계입니다.');const rng=random(seed+stage*7919);const types=shuffled(Array.from({length:30},(_,i)=>i),rng).slice(0,STAGE_TYPES[stage-1]);const half=Array.from({length:60},(_,i)=>types[i%types.length]);let board=shuffled([...half,...half],rng);while(!findPair(board))board=shuffled(board,rng);return board;}
+function scoreHardLayout(board:number[]):number{
+ let openPairs=0,distSum=0,pairCount=0;
+ const byType=new Map<number,number[]>();
+ for(let i=0;i<board.length;i++){const t=board[i];if(t<0)continue;const list=byType.get(t);if(list)list.push(i);else byType.set(t,[i]);}
+ for(const positions of byType.values()){
+  for(let i=0;i<positions.length;i++){
+   for(let j=i+1;j<positions.length;j++){
+    const a=point(positions[i]),b=point(positions[j]);
+    const dist=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+    distSum+=dist;pairCount++;
+    if(dist<=1)distSum-=12;
+    if(findPath(board,positions[i],positions[j]))openPairs++;
+   }
+  }
+ }
+ if(openPairs===0)return -1e9;
+ // Prefer layouts with very few immediate easy matches and wide separation between pairs.
+ const openPenalty=openPairs<=4?0:(openPairs-4)*18;
+ return (pairCount?distSum/pairCount:0)*20-openPenalty;
+}
+export function makeBoard(seed:number,stage:number){
+ if(!Number.isInteger(stage)||stage<1||stage>MAX_STAGE_COUNT)throw new Error('존재하지 않는 단계입니다.');
+ const rng=random(seed+stage*7919);
+ const types=shuffled(Array.from({length:30},(_,i)=>i),rng).slice(0,STAGE_TYPES[stage-1]);
+ if(stage===STAGE_COUNT){
+  const activeIndices=STAGE9_MASK.map((v,i)=>v?i:-1).filter(i=>i>=0);
+  const pairCount=activeIndices.length/2;
+  const half=Array.from({length:pairCount},(_,i)=>types[i%types.length]);
+  const pool=[...half,...half];
+  let bestBoard:number[]|null=null,bestScore=-1e9;
+  for(let attempt=0;attempt<36;attempt++){
+   const values=shuffled(pool,rng);
+   const candidate=Array(TILE_COUNT).fill(-1);
+   activeIndices.forEach((idx,i)=>{candidate[idx]=values[i];});
+   const sc=scoreHardLayout(candidate);
+   if(sc>bestScore){bestScore=sc;bestBoard=candidate;}
+  }
+  if(bestBoard&&findPair(bestBoard))return bestBoard;
+  const fallback=Array(TILE_COUNT).fill(-1);
+  let vals=shuffled(pool,rng);
+  activeIndices.forEach((idx,i)=>{fallback[idx]=vals[i];});
+  while(!findPair(fallback)){vals=shuffled(vals,rng);activeIndices.forEach((idx,i)=>{fallback[idx]=vals[i];});}
+  return fallback;
+ }
+ const half=Array.from({length:60},(_,i)=>types[i%types.length]);
+ let board=shuffled([...half,...half],rng);
+ while(!findPair(board))board=shuffled(board,rng);
+ return board;
+}
 export function newGame(seed:number,stageCount:number=STAGE_COUNT):GameState{if(stageCount!==STAGE_COUNT&&stageCount!==LEGACY_STAGE_COUNT&&stageCount!==ARCHIVE_STAGE_COUNT)throw new Error('지원하지 않는 게임 구성입니다.');return {seed,board:makeBoard(seed,1),stage:1,stageCount,score:0,hints:3,remainingMs:STAGE_SECONDS[0]*1000,elapsed:0,status:'playing',matched:0,bonus:0};}
 export function applyEvent(state:GameState,event:GameEvent):GameState{
  if(!event||!['pair','hint','next','timeout','quit'].includes(event.kind))throw new Error('유효하지 않은 동작입니다.');

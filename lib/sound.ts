@@ -1,7 +1,8 @@
 let context:AudioContext|null=null;
 let musicBus:GainNode|null=null,musicSource:AudioBufferSourceNode|null=null,musicBuffer:AudioBuffer|null=null;
 let musicLoading:Promise<AudioBuffer>|null=null;
-let musicWanted=false,musicVolume=.52,musicOffset=0,musicStartedAt=0;
+let musicWanted=false,musicVolume=.52,musicOffset=0,musicStartedAt=0,musicStage=1,musicRate=1;
+let pulseTimer:ReturnType<typeof setInterval>|null=null,pulseStep=0;
 let musicError=false;
 function loadMusic(){
  if(musicBuffer)return Promise.resolve(musicBuffer);
@@ -10,24 +11,76 @@ function loadMusic(){
  musicLoading??=fetch('/audio/run-amok.mp3').then(r=>{if(!r.ok)throw new Error('Music unavailable');return r.arrayBuffer();}).then(data=>c.decodeAudioData(data)).then(buffer=>{musicBuffer=buffer;musicError=false;return buffer;}).catch(error=>{musicLoading=null;musicError=true;throw error;});
  return musicLoading;
 }
+function stopFinalPulse(){
+ if(pulseTimer){clearInterval(pulseTimer);pulseTimer=null;}
+}
+function startFinalPulse(){
+ stopFinalPulse();
+ if(!context||context.state!=='running'||!musicWanted||musicStage!==9||musicVolume<=0)return;
+ pulseStep=0;
+ const beat=()=>{
+  if(!context||context.state!=='running'||!musicWanted||musicStage!==9||musicVolume<=0)return;
+  const c=context,now=c.currentTime,vol=Math.min(1,musicVolume);
+  const step=pulseStep%8;
+  // Driving low timpani / heartbeat ostinato
+  const kick=c.createOscillator(),kg=c.createGain();
+  kick.type='sine';
+  const accent=step===0||step===4?1:step===6?0.85:0.55;
+  kick.frequency.setValueAtTime(step===0?118:step===4?106:92,now);
+  kick.frequency.exponentialRampToValueAtTime(42,now+.14);
+  kg.gain.setValueAtTime(.0001,now);
+  kg.gain.linearRampToValueAtTime(.22*vol*accent,now+.008);
+  kg.gain.exponentialRampToValueAtTime(.0001,now+.18);
+  kick.connect(kg);kg.connect(c.destination);kick.start(now);kick.stop(now+.2);
+  kick.onended=()=>{kick.disconnect();kg.disconnect();};
+  // Crisp off-beat rhythmic tick for urgency
+  if(step%2===1||step===6){
+   const len=Math.ceil(c.sampleRate*.045);
+   const buf=c.createBuffer(1,len,c.sampleRate),data=buf.getChannelData(0);
+   for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);
+   const src=c.createBufferSource(),hp=c.createBiquadFilter(),hg=c.createGain();
+   src.buffer=buf;hp.type='highpass';hp.frequency.value=5400;
+   hg.gain.value=.065*vol*(step===6?1.35:1);
+   src.connect(hp);hp.connect(hg);hg.connect(c.destination);src.start(now);
+   src.onended=()=>{src.disconnect();hp.disconnect();hg.disconnect();};
+  }
+  pulseStep++;
+ };
+ beat();
+ pulseTimer=setInterval(beat,240);
+}
 function beginMusic(){
  if(!context||context.state!=='running'||!musicWanted||musicSource||!musicBuffer)return;
  const c=context,bus=c.createGain(),source=c.createBufferSource();
- source.buffer=musicBuffer;source.loop=true;source.connect(bus);bus.connect(c.destination);
+ const targetRate=musicStage===9?1.12:1;
+ source.buffer=musicBuffer;source.loop=true;source.playbackRate.setValueAtTime(targetRate,c.currentTime);
+ source.connect(bus);bus.connect(c.destination);
  bus.gain.setValueAtTime(0,c.currentTime);bus.gain.linearRampToValueAtTime(musicVolume,c.currentTime+.5);
- musicStartedAt=c.currentTime;source.start(0,musicOffset%musicBuffer.duration);musicBus=bus;musicSource=source;
+ musicStartedAt=c.currentTime;musicRate=targetRate;source.start(0,musicOffset%musicBuffer.duration);musicBus=bus;musicSource=source;
  source.onended=()=>{source.disconnect();bus.disconnect();};
+ if(musicStage===9)startFinalPulse();else stopFinalPulse();
 }
-export function setBackgroundMusic(enabled:boolean,volume=.52,_stage=1){
- musicWanted=enabled;musicVolume=Math.max(0,Math.min(1,volume));
+export function setBackgroundMusic(enabled:boolean,volume=.52,stage=1){
+ musicWanted=enabled;musicVolume=Math.max(0,Math.min(1,volume));musicStage=stage;
  if(!enabled){stopBackgroundMusic();return;}
- if(musicBus&&context){musicBus.gain.setTargetAtTime(musicVolume,context.currentTime,.15);return;}
+ if(musicBus&&musicSource&&context){
+  const targetRate=stage===9?1.12:1;
+  if(musicRate!==targetRate){
+   if(musicBuffer)musicOffset=(musicOffset+(context.currentTime-musicStartedAt)*musicRate)%musicBuffer.duration;
+   musicStartedAt=context.currentTime;musicRate=targetRate;
+   musicSource.playbackRate.setTargetAtTime(targetRate,context.currentTime,.2);
+  }
+  musicBus.gain.setTargetAtTime(musicVolume,context.currentTime,.15);
+  if(stage===9){if(!pulseTimer)startFinalPulse();}else stopFinalPulse();
+  return;
+ }
  void loadMusic().then(beginMusic).catch(()=>{});
 }
 export function stopBackgroundMusic(){
  musicWanted=false;
+ stopFinalPulse();
  const source=musicSource,bus=musicBus;musicSource=null;musicBus=null;
- if(source&&bus&&context&&musicBuffer){musicOffset=(musicOffset+context.currentTime-musicStartedAt)%musicBuffer.duration;bus.gain.cancelScheduledValues(context.currentTime);bus.gain.setTargetAtTime(0,context.currentTime,.06);source.stop(context.currentTime+.2);}
+ if(source&&bus&&context&&musicBuffer){musicOffset=(musicOffset+(context.currentTime-musicStartedAt)*musicRate)%musicBuffer.duration;bus.gain.cancelScheduledValues(context.currentTime);bus.gain.setTargetAtTime(0,context.currentTime,.06);source.stop(context.currentTime+.2);}
 }
 export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicSource,musicReady:!!musicBuffer,musicError,track:'Run Amok — Kevin MacLeod'};}
 export async function unlockAudio(){try{context??=new AudioContext();if(context.state==='suspended')await context.resume();void loadMusic().catch(()=>{});}catch{}}
