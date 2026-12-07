@@ -200,8 +200,8 @@ header{height:58px}.brand b{font-size:25px}.brand .brand-sub{font-size:9px}nav b
 @media(orientation:landscape) and (max-height:600px) and (max-width:1200px){.board{padding:4px 2px 6px}.tile-grid{width:min(97%,238cqh);gap:2px}.stats strong{font-size:19px}.tools button{padding:5px 6px}}
 
 /* Keep artwork inside each face and leave room for the tile depth between rows. */
-.tile-face{padding:4%}
-.tile-art{width:100%!important;height:100%!important;max-width:100%!important;mix-blend-mode:multiply;filter:saturate(1.08) contrast(1.02)}
+.tile-face{padding:2%;border-color:#fffdf0;background:linear-gradient(145deg,#fffef9 0%,#f8f5e8 58%,#e9eadb 100%);box-shadow:0 2px 0 #bdc9a7,0 5px 10px #05221e55,inset 0 1px 0 #fff}
+.tile-art{width:auto!important;height:100%!important;max-width:100%!important;aspect-ratio:1;flex:0 0 auto;mix-blend-mode:multiply;filter:saturate(1.05)}
 
 /* Keep the arcade impact, then clear the board quickly for the next pair. */
 .feedback-copy{animation-duration:.5s}
@@ -214,8 +214,8 @@ header{height:58px}.brand b{font-size:25px}.brand .brand-sub{font-size:9px}nav b
 .modal .immediate-exit:hover{background:#9d4f642f;color:#fff0f2}
 
 /* The APK keeps the earlier, roomier tile artwork proportion. */
-.apk-mode .tile-face{padding:4%}
-.apk-mode .tile-art{width:100%!important;height:100%!important;max-width:100%!important;mix-blend-mode:multiply;filter:none}
+.apk-mode .tile-face{padding:2%}
+.apk-mode .tile-art{width:auto!important;height:100%!important;max-width:100%!important;aspect-ratio:1;mix-blend-mode:multiply;filter:none}
 
 /* A deliberate exit remains visually distinct from the fresh-game control. */
 .tools .exit-game{background:linear-gradient(#79505a,#593844);border-color:#ffb5c155;color:#fff0ed;box-shadow:0 4px 0 #352330,inset 0 1px 0 #ffdce31c}
@@ -223,7 +223,7 @@ header{height:58px}.brand b{font-size:25px}.brand .brand-sub{font-size:9px}nav b
 .landing-version{display:block;margin-top:13px;color:#a8cfbe;font:11px/1.4 Arial,sans-serif;letter-spacing:.2px}
 .end-fullscreen{display:flex;align-items:center;justify-content:center;gap:7px;margin:-5px auto 8px;color:#d9f3d9;font-family:'BLOOM Jua',sans-serif;font-size:15px}.end-fullscreen svg{width:16px;height:16px;color:#ffe699}
 .start-bouquet{height:112px;width:252px;margin:0 0 14px;filter:drop-shadow(0 18px 25px #00192352)}.bouquet-tile{left:93px;top:4px;width:68px;height:88px;padding:8px;border:1px solid #fff7dc;border-radius:14px;background:linear-gradient(145deg,#fffef9,#e8edd7);box-shadow:0 2px 0 #c0c99f,0 6px 0 #889b70,0 15px 25px #071f2b66,inset 0 1px 0 white;animation:bouquet-bob 4s ease-in-out infinite}.bouquet-tile:before{content:'';position:absolute;inset:4px;border:1px solid #c6d0aa;border-radius:10px;pointer-events:none}.bouquet-tile .tile-art{width:82%!important;height:82%!important;max-width:82%!important;position:relative;mix-blend-mode:multiply;filter:saturate(1.08) drop-shadow(0 2px 2px #31543830)}.bouquet-0{left:39px;top:18px;rotate:-14deg;animation-delay:-1.2s}.bouquet-1{z-index:2;rotate:2deg}.bouquet-2{left:145px;top:18px;rotate:14deg;animation-delay:-2.3s}.start-bouquet>svg{right:18px;top:-1px;color:#ffe7a1;width:22px;height:22px;filter:drop-shadow(0 0 8px #fff0a266)}
-.landing-mode .start-card h1{display:flex;flex-direction:column;align-items:center;gap:7px}.landing-mode .start-card h1 em{font-style:normal;font-size:1.1em;letter-spacing:1.2px;color:#fff3c2;text-shadow:0 1px 0 #fff,0 3px 0 #a57745,0 7px 18px #ffdf9b65;filter:drop-shadow(0 0 11px #ffe8a955);animation:garden-glimmer 3s ease-in-out infinite}.landing-mode .start-card h1 span{font:14px/1.25 Arial,'Apple SD Gothic Neo',sans-serif;color:#d5f2df;letter-spacing:.4px;text-shadow:none}.start-bouquet{width:290px}.bouquet-0{left:31px}.bouquet-1{left:111px}.bouquet-2{left:191px}.tile-grid>.tile{aspect-ratio:1;transform:none}.tile-grid{column-gap:clamp(2px,.45vw,7px)}@keyframes garden-glimmer{0%,100%{text-shadow:0 1px 0 #fff,0 3px 0 #a57745,0 7px 18px #ffdf9b45;filter:drop-shadow(0 0 7px #ffe8a944)}50%{text-shadow:0 1px 0 white,0 3px 0 #a57745,0 8px 24px #ffebba9c;filter:drop-shadow(0 0 15px #fff0b985)}}
+.landing-mode .start-card h1{display:flex;flex-direction:column;align-items:center;gap:7px}.landing-mode .start-card h1 em{font-style:normal;font-size:1.1em;letter-spacing:1.2px;color:#fff3c2;text-shadow:0 1px 0 #fff,0 3px 0 #a57745,0 7px 18px #ffdf9b65;filter:drop-shadow(0 0 11px #ffe8a955);animation:garden-glimmer 3s ease-in-out infinite}.landing-mode .start-card h1 span{font:14px/1.25 Arial,'Apple SD Gothic Neo',sans-serif;color:#d5f2df;letter-spacing:.4px;text-shadow:none}.start-bouquet{width:290px}.bouquet-0{left:31px}.bouquet-1{left:111px}.bouquet-2{left:191px}.tile-grid>.tile{aspect-ratio:auto;transform:none}.tile-grid{column-gap:clamp(2px,.45vw,7px)}@keyframes garden-glimmer{0%,100%{text-shadow:0 1px 0 #fff,0 3px 0 #a57745,0 7px 18px #ffdf9b45;filter:drop-shadow(0 0 7px #ffe8a944)}50%{text-shadow:0 1px 0 white,0 3px 0 #a57745,0 8px 24px #ffebba9c;filter:drop-shadow(0 0 15px #fff0b985)}}
 
 @media(max-width:650px){.tools .exit-game{font-size:0;padding:7px 9px}.tools .exit-game svg{width:16px;height:16px}}
 
