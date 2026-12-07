@@ -3,7 +3,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_bloom_launcher"
-        android:label="BLOOM 마작"
+        android:label="키릭의 짝 맞추기 사천성"
         android:roundIcon="@drawable/ic_bloom_launcher"
         android:theme="@style/Theme.BloomMahjong"
         android:usesCleartextTraffic="false">

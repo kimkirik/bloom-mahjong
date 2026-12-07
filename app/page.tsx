@@ -284,6 +284,27 @@ export default function Home() {
   useEffect(() => {
     setApkMode(new URLSearchParams(window.location.search).get("apk") === "1");
   }, []);
+  // A review-only route lets the final 20th-stage ending be checked before an APK release.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("preview") !== "finale") return;
+    const finalState: GameState = {
+      ...newGame(20261207, STAGE_COUNT),
+      stage: STAGE_COUNT,
+      board: Array(120).fill(-1),
+      score: 52400,
+      matched: 60,
+      bonus: 4000,
+      status: "won",
+    };
+    g.current = finalState;
+    setGame(finalState);
+    setRemaining(finalState.remainingMs);
+    setStarted(true);
+    startedRef.current = true;
+    clock.current = { elapsed: 0, at: performance.now(), running: false };
+    overlayRef.current = "finale";
+    setOverlay("finale");
+  }, []);
   useEffect(() => {
     volumeRef.current = volume;
   }, [volume]);
@@ -785,7 +806,7 @@ export default function Home() {
             <Flower2 />
           </span>
           <b>
-            BLOOM<span className="brand-sub">꽃과 과일 마작</span>
+            키릭의 짝 맞추기<span className="brand-sub">사천성</span>
           </b>
         </div>
         <nav aria-label="게임 메뉴">
@@ -869,7 +890,7 @@ export default function Home() {
             aria-label={`연속 성공 ${combo}회`}
           >
             <Sparkles />
-            <b>{combo > 0 ? `${combo} COMBO` : "READY TO BLOOM"}</b>
+            <b>{combo > 0 ? `${combo} COMBO` : "준비 완료!"}</b>
             <span className="streak-pips" aria-hidden="true">
               {Array.from({ length: 6 }, (_, i) => (
                 <i key={i} className={i < Math.min(combo, 6) ? "lit" : ""} />
@@ -881,7 +902,7 @@ export default function Home() {
           <div className="tile-grid" role="group" aria-label="15열 8행 타일">
             <div className="board-watermark" aria-hidden="true">
               <Flower2 />
-              <span>BLOOM</span>
+              <span>짝 맞추기</span>
             </div>
             {game.board.map((type, i) => (
               <button
@@ -956,7 +977,7 @@ export default function Home() {
                 ))}
                 <Sparkles />
               </div>
-              <h1>꽃과 과일 마작</h1>
+              <h1>키릭의 짝 맞추기 사천성</h1>
               <button
                 className="primary landing-start"
                 onClick={() => start(true)}
@@ -968,7 +989,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">BLOOM Mahjong v1.1.6 · © Kimkirik</small>
+              <small className="landing-version">키릭의 짝 맞추기 사천성 v1.2.0 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1045,7 +1066,7 @@ export default function Home() {
           </button>
         </div>
         <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초 · v1.1.6 · © Kimkirik
+          <Heart /> 한 쌍 +200점 · +2초 · v1.2.0 · © Kimkirik
         </span>
       </footer>
       {notice && (
@@ -1363,7 +1384,7 @@ export default function Home() {
             else close();
           }}
         >
-          <span className="eyebrow">THE HALL OF BLOOM</span>
+          <span className="eyebrow">키릭의 기록실</span>
           <h2>차곡차곡, 나의 기록</h2>
           <p className="modal-intro">
             저장한 점수를 높은 순서대로 볼 수 있어요.

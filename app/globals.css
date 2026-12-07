@@ -128,6 +128,13 @@ footer{min-height:76px;gap:12px;padding:12px 0}.stage-track{gap:7px}.stage-track
   .stats strong { font-size: clamp(15px, 2.6vw, 19px); }
   .stage-track { display: none; }
 }
+/* On compact phones, a single top strip prevents menu controls from colliding with score cards. */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 850px) {
+  .game-app { grid-template-columns: minmax(0, 1fr) auto; }
+  header { display: none; }
+  footer { grid-area: 1 / 2; }
+  .tools button.exit-game { display: none; }
+}
 @media (orientation: landscape) and (max-height: 300px) {
   .start-card h2 { font-size: 24px; }
   .start-card p { display: none; }
