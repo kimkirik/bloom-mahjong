@@ -1,7 +1,9 @@
 export const COLS = 15, ROWS = 8, TILE_COUNT = 120;
-export const STAGE_COUNT = 20, LEGACY_STAGE_COUNT = 6;
-export const STAGE_SECONDS = Array.from({length:STAGE_COUNT},(_,i)=>i%2===0?240:180);
-export const STAGE_TYPES = Array.from({length:STAGE_COUNT},(_,i)=>i<2?20:i<4?25:30);
+// The public campaign is deliberately concise: eight gardens and one demanding final garden.
+// Keep the earlier six- and twenty-garden sessions replayable for saved score verification.
+export const STAGE_COUNT = 9, LEGACY_STAGE_COUNT = 6, ARCHIVE_STAGE_COUNT = 20, MAX_STAGE_COUNT = 20;
+export const STAGE_SECONDS = [240,180,240,180,240,180,240,180,110,...Array.from({length:11},(_,i)=>i%2===0?240:180)];
+export const STAGE_TYPES = [20,20,25,25,30,30,30,30,30,...Array.from({length:11},()=>30)];
 export const MOTIFS = ['딸기','오렌지','레몬','라임','포도','복숭아','체리','수박','배','사과','블루베리','파인애플','연꽃','데이지','장미','바이올렛','키위','바나나','망고','용과','코코넛','아보카도','라즈베리','자두','해바라기','튤립','수국','난초','백합','히비스커스'];
 export type Point = {x:number;y:number};
 export type Status = 'playing'|'stageclear'|'won'|'timeout'|'stuck'|'quit';
@@ -34,12 +36,12 @@ export function reshuffleBoard(board:number[],seed:number){
  const rest=[...tiles];rest.splice(rest.indexOf(first),1);rest.splice(rest.indexOf(first),1);
  return build([first,first,...shuffled(rest,rng)]);
 }
-export function makeBoard(seed:number,stage:number){if(!Number.isInteger(stage)||stage<1||stage>STAGE_COUNT)throw new Error('존재하지 않는 단계입니다.');const rng=random(seed+stage*7919);const types=shuffled(Array.from({length:30},(_,i)=>i),rng).slice(0,STAGE_TYPES[stage-1]);const half=Array.from({length:60},(_,i)=>types[i%types.length]);let board=shuffled([...half,...half],rng);while(!findPair(board))board=shuffled(board,rng);return board;}
-export function newGame(seed:number,stageCount:number=STAGE_COUNT):GameState{if(stageCount!==STAGE_COUNT&&stageCount!==LEGACY_STAGE_COUNT)throw new Error('지원하지 않는 게임 구성입니다.');return {seed,board:makeBoard(seed,1),stage:1,stageCount,score:0,hints:3,remainingMs:STAGE_SECONDS[0]*1000,elapsed:0,status:'playing',matched:0,bonus:0};}
+export function makeBoard(seed:number,stage:number){if(!Number.isInteger(stage)||stage<1||stage>MAX_STAGE_COUNT)throw new Error('존재하지 않는 단계입니다.');const rng=random(seed+stage*7919);const types=shuffled(Array.from({length:30},(_,i)=>i),rng).slice(0,STAGE_TYPES[stage-1]);const half=Array.from({length:60},(_,i)=>types[i%types.length]);let board=shuffled([...half,...half],rng);while(!findPair(board))board=shuffled(board,rng);return board;}
+export function newGame(seed:number,stageCount:number=STAGE_COUNT):GameState{if(stageCount!==STAGE_COUNT&&stageCount!==LEGACY_STAGE_COUNT&&stageCount!==ARCHIVE_STAGE_COUNT)throw new Error('지원하지 않는 게임 구성입니다.');return {seed,board:makeBoard(seed,1),stage:1,stageCount,score:0,hints:3,remainingMs:STAGE_SECONDS[0]*1000,elapsed:0,status:'playing',matched:0,bonus:0};}
 export function applyEvent(state:GameState,event:GameEvent):GameState{
  if(!event||!['pair','hint','next','timeout','quit'].includes(event.kind))throw new Error('유효하지 않은 동작입니다.');
  if(!Number.isFinite(event.elapsed)||event.elapsed<state.elapsed||event.elapsed>86400000)throw new Error('유효하지 않은 플레이 시간입니다.');
- if(event.kind==='next'){if(state.status!=='stageclear'||state.stage>=state.stageCount)throw new Error('다음 단계로 이동할 수 없습니다.');return {...state,stage:state.stage+1,board:makeBoard(state.seed,state.stage+1),remainingMs:STAGE_SECONDS[state.stage]*1000,elapsed:event.elapsed,status:'playing',bonus:0};}
+ if(event.kind==='next'){if(state.status!=='stageclear'||state.stage>=state.stageCount)throw new Error('다음 단계로 이동할 수 없습니다.');const nextStage=state.stage+1;return {...state,stage:nextStage,board:makeBoard(state.seed,nextStage),hints:nextStage===STAGE_COUNT?Math.min(state.hints,1):state.hints,remainingMs:STAGE_SECONDS[state.stage]*1000,elapsed:event.elapsed,status:'playing',bonus:0};}
  if(state.status!=='playing')throw new Error('이미 종료된 게임입니다.');
  const s={...state,board:[...state.board],remainingMs:Math.max(0,state.remainingMs-(event.elapsed-state.elapsed)),elapsed:event.elapsed,bonus:0};
  if(s.remainingMs<=0){s.status='timeout';return s;}

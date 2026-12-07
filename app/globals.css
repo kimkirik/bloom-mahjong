@@ -221,6 +221,7 @@ header{height:58px}.brand b{font-size:25px}.brand .brand-sub{font-size:9px}nav b
 .tools .exit-game{background:linear-gradient(#79505a,#593844);border-color:#ffb5c155;color:#fff0ed;box-shadow:0 4px 0 #352330,inset 0 1px 0 #ffdce31c}
 .tools .exit-game:hover:not(:disabled){background:linear-gradient(#93616c,#6c4350)}
 .landing-version{display:block;margin-top:13px;color:#a8cfbe;font:11px/1.4 Arial,sans-serif;letter-spacing:.2px}
+.landing-mode .start-card h1{display:flex;flex-direction:column;align-items:center;gap:5px}.landing-mode .start-card h1 em{font-style:normal;font-size:1.12em;letter-spacing:1px;background:linear-gradient(180deg,#fff8bd,#ffcc6a 55%,#ee8a78);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #8a4050)}.landing-mode .start-card h1 span{font:14px/1.25 Arial,'Apple SD Gothic Neo',sans-serif;color:#d5f2df;letter-spacing:.4px;text-shadow:none}
 @media(max-width:650px){.tools .exit-game{font-size:0;padding:7px 9px}.tools .exit-game svg{width:16px;height:16px}}
 
 /* Grand finale: an all-stage celebration that keeps dancing cards on-screen. */

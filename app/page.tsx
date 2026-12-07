@@ -32,6 +32,7 @@ import {
 import {
   newGame,
   applyEvent,
+  makeBoard,
   findPath,
   findPair,
   ended,
@@ -204,6 +205,7 @@ export default function Home() {
     [scores, setScores] = useState<Score[]>([]),
     [scoreError, setScoreError] = useState(""),
     [loadingScores, setLoadingScores] = useState(false);
+  const [stageTest, setStageTest] = useState(false);
   const [feedbackId, setFeedbackId] = useState(0),
     [wrongTiles, setWrongTiles] = useState<number[]>([]);
   const [combo, setCombo] = useState(0);
@@ -284,9 +286,29 @@ export default function Home() {
   useEffect(() => {
     setApkMode(new URLSearchParams(window.location.search).get("apk") === "1");
   }, []);
-  // A review-only route lets the final 20th-stage ending be checked before an APK release.
+  // Review routes make the final stage and its ending playable before an APK release.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("preview") !== "finale") return;
+    const preview = new URLSearchParams(window.location.search).get("preview");
+    if (preview !== "finale" && preview !== "last") return;
+    if (preview === "last") {
+      const lastState: GameState = {
+        ...newGame(9009009, STAGE_COUNT),
+        stage: STAGE_COUNT,
+        board: makeBoard(9009009, STAGE_COUNT),
+        hints: 1,
+        remainingMs: STAGE_SECONDS[STAGE_COUNT - 1] * 1000,
+        status: "playing",
+      };
+      g.current = lastState;
+      setGame(lastState);
+      setRemaining(lastState.remainingMs);
+      setStarted(true);
+      setStageTest(true);
+      startedRef.current = true;
+      clock.current = { elapsed: 0, at: performance.now(), running: true };
+      setNotice("9탄 라스트 가든 테스트 · 이 판은 기록에 저장되지 않아요.");
+      return;
+    }
     const finalState: GameState = {
       ...newGame(20261207, STAGE_COUNT),
       stage: STAGE_COUNT,
@@ -300,6 +322,7 @@ export default function Home() {
     setGame(finalState);
     setRemaining(finalState.remainingMs);
     setStarted(true);
+    setStageTest(true);
     startedRef.current = true;
     clock.current = { elapsed: 0, at: performance.now(), running: false };
     overlayRef.current = "finale";
@@ -333,6 +356,7 @@ export default function Home() {
           !overlay &&
           !document.hidden,
         musicVolume,
+        game.stage,
       );
     update();
     document.addEventListener("visibilitychange", update);
@@ -340,7 +364,7 @@ export default function Home() {
       document.removeEventListener("visibilitychange", update);
       stopBackgroundMusic();
     };
-  }, [music, musicVolume, started, overlay, game.status]);
+  }, [music, musicVolume, started, overlay, game.status, game.stage]);
   const toggleMusic = async () => {
     await unlockAudio();
     setMusic((v) => {
@@ -442,6 +466,7 @@ export default function Home() {
         comboRef.current = 0;
         setCombo(0);
         setSaved(false);
+        setStageTest(false);
         setStarted(true);
         startedRef.current = true;
         overlayRef.current = null;
@@ -810,7 +835,7 @@ export default function Home() {
             <Flower2 />
           </span>
           <b>
-            키릭의 짝 맞추기<span className="brand-sub">사천성</span>
+            라스트가든<span className="brand-sub">키릭의 짝 맞추기 사천성게임</span>
           </b>
         </div>
         <nav aria-label="게임 메뉴">
@@ -851,7 +876,9 @@ export default function Home() {
             <Sparkles /> FLOWER POP GARDEN
           </span>
           <h1>
-            {game.stage === 1
+            {game.stage === game.stageCount
+              ? "라스트 가든 — 마지막 짝을 찾아요!"
+              : game.stage === 1
               ? "꽃피는 콤보 타임!"
               : `정원 ${game.stage}, 계속 피워봐요!`}
           </h1>
@@ -981,7 +1008,7 @@ export default function Home() {
                 ))}
                 <Sparkles />
               </div>
-              <h1>키릭의 짝 맞추기 사천성</h1>
+              <h1><em>라스트가든</em><span>키릭의 짝 맞추기 사천성게임</span></h1>
               <button
                 className="primary landing-start"
                 onClick={() => start(true)}
@@ -993,7 +1020,7 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">키릭의 짝 맞추기 사천성 v1.2.0 · © Kimkirik</small>
+              <small className="landing-version">라스트가든(키릭의 짝 맞추기 사천성게임) v1.2.0 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1333,7 +1360,14 @@ export default function Home() {
                 맞춘 타일 <b>{game.matched * 2}장</b>
               </span>
             </div>
-            {!saved ? (
+            {stageTest ? (
+              <>
+                <p className="save-note">9탄 라스트 가든 테스트 결과예요. 정식 게임을 시작하면 점수를 기록할 수 있어요.</p>
+                <button className="primary wide" type="button" onClick={() => start(false)}>
+                  <Play /> 정식 게임 시작
+                </button>
+              </>
+            ) : !saved ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

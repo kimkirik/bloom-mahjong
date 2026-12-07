@@ -1,36 +1,43 @@
 let context:AudioContext|null=null;
-let musicBus:GainNode|null=null,musicSource:AudioBufferSourceNode|null=null,musicBuffer:AudioBuffer|null=null;
-let musicLoading:Promise<AudioBuffer>|null=null;
-let musicWanted=false,musicVolume=.52,musicOffset=0,musicStartedAt=0;
-let musicError=false;
-function loadMusic(){
- if(musicBuffer)return Promise.resolve(musicBuffer);
- if(!context)return Promise.reject(new Error('Audio is locked'));
- const c=context;
- musicLoading??=fetch('/audio/run-amok.mp3').then(r=>{if(!r.ok)throw new Error('Music unavailable');return r.arrayBuffer();}).then(data=>c.decodeAudioData(data)).then(buffer=>{musicBuffer=buffer;musicError=false;return buffer;}).catch(error=>{musicLoading=null;musicError=true;throw error;});
- return musicLoading;
+let musicBus:GainNode|null=null,musicWanted=false,musicVolume=.52,musicStage=1,musicLoop:ReturnType<typeof setTimeout>|null=null;
+const STAGE_THEMES=[
+ [262,100,'triangle',[0,4,7,11,7,4,2,4]], [294,106,'sine',[0,3,7,10,7,3,5,3]], [330,112,'triangle',[0,4,9,7,4,11,9,7]],
+ [349,118,'sine',[0,7,4,11,7,9,4,2]], [392,122,'triangle',[0,4,7,12,7,4,9,7]], [440,126,'sine',[0,3,7,10,12,10,7,3]],
+ [247,132,'triangle',[0,7,10,7,3,10,7,5]], [370,138,'sine',[0,5,9,12,9,5,7,9]], [294,148,'sawtooth',[0,7,12,10,14,12,17,19]],
+] as const;
+function haltMusic(){
+ if(musicLoop){clearTimeout(musicLoop);musicLoop=null;}
+ const bus=musicBus;musicBus=null;
+ if(bus&&context){bus.gain.cancelScheduledValues(context.currentTime);bus.gain.setTargetAtTime(0,context.currentTime,.05);setTimeout(()=>bus.disconnect(),240);}
+}
+function stageTone(c:AudioContext,bus:GainNode,f:number,at:number,d:number,type:OscillatorType,level:number,pan=0){
+ const osc=c.createOscillator(),gain=c.createGain(),stereo=c.createStereoPanner();osc.type=type;osc.frequency.setValueAtTime(f,at);
+ gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.025);gain.gain.exponentialRampToValueAtTime(.0001,at+d);
+ stereo.pan.value=pan;osc.connect(gain);gain.connect(stereo);stereo.connect(bus);osc.start(at);osc.stop(at+d+.03);osc.onended=()=>{osc.disconnect();gain.disconnect();stereo.disconnect();};
+}
+function playStageBar(){
+ if(!context||!musicBus||!musicWanted||context.state!=='running')return;
+ const c=context,bus=musicBus,[root,bpm,wave,melody]=STAGE_THEMES[(musicStage-1)%STAGE_THEMES.length],beat=60/bpm,at=c.currentTime+.04;
+ // Every garden has its own root, tempo and melody. The final garden has a sharper brass-like lead.
+ melody.forEach((step,i)=>{const t=at+i*beat*.5,f=root*2**(step/12);stageTone(c,bus,f,t,beat*.42,wave,musicStage===9?.075:.06,(i%2?.22:-.22));stageTone(c,bus,f/2,t,beat*.34,'triangle',.035,0);});
+ [0,4].forEach((offset,i)=>[0,4,7].forEach((interval,n)=>stageTone(c,bus,root*2**(interval/12)/2,at+(offset+i)*beat,beat*1.7,'sine',.018,(n-1)*.18)));
+ musicLoop=setTimeout(playStageBar,Math.max(300,(beat*4-.08)*1000));
 }
 function beginMusic(){
- if(!context||context.state!=='running'||!musicWanted||musicSource||!musicBuffer)return;
- const c=context,bus=c.createGain(),source=c.createBufferSource();
- source.buffer=musicBuffer;source.loop=true;source.connect(bus);bus.connect(c.destination);
- bus.gain.setValueAtTime(0,c.currentTime);bus.gain.linearRampToValueAtTime(musicVolume,c.currentTime+.5);
- musicStartedAt=c.currentTime;source.start(0,musicOffset%musicBuffer.duration);musicBus=bus;musicSource=source;
- source.onended=()=>{source.disconnect();bus.disconnect();};
+ if(!context||context.state!=='running'||!musicWanted||musicBus)return;
+ const c=context,bus=c.createGain();bus.gain.setValueAtTime(0,c.currentTime);bus.gain.linearRampToValueAtTime(musicVolume,c.currentTime+.32);bus.connect(c.destination);musicBus=bus;playStageBar();
 }
-export function setBackgroundMusic(enabled:boolean,volume=.52){
+export function setBackgroundMusic(enabled:boolean,volume=.52,stage=1){
  musicWanted=enabled;musicVolume=Math.max(0,Math.min(1,volume));
- if(!enabled){stopBackgroundMusic();return;}
+ if(!enabled){haltMusic();return;}
+ if(musicBus&&musicStage!==stage)haltMusic();
+ musicStage=Math.max(1,Math.min(STAGE_THEMES.length,stage));
  if(musicBus&&context){musicBus.gain.setTargetAtTime(musicVolume,context.currentTime,.15);return;}
- void loadMusic().then(beginMusic).catch(()=>{});
+ beginMusic();
 }
-export function stopBackgroundMusic(){
- musicWanted=false;
- const source=musicSource,bus=musicBus;musicSource=null;musicBus=null;
- if(source&&bus&&context&&musicBuffer){musicOffset=(musicOffset+context.currentTime-musicStartedAt)%musicBuffer.duration;bus.gain.cancelScheduledValues(context.currentTime);bus.gain.setTargetAtTime(0,context.currentTime,.06);source.stop(context.currentTime+.2);}
-}
-export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicSource,musicReady:!!musicBuffer,musicError,track:'Run Amok — Kevin MacLeod'};}
-export async function unlockAudio(){try{context??=new AudioContext();if(context.state==='suspended')await context.resume();void loadMusic().catch(()=>{});}catch{}}
+export function stopBackgroundMusic(){musicWanted=false;haltMusic();}
+export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicBus,musicReady:!!context,musicError:false,track:`직접 제작 정원 테마 ${musicStage}/9`};}
+export async function unlockAudio(){try{context??=new AudioContext();if(context.state==='suspended')await context.resume();}catch{}}
 type SoundKind='select'|'match'|'error'|'win'|'start'|'urgent'|'tick'|'finale';
 export function sound(kind:SoundKind,volume:number,streak=1){
  if(!context||volume<=0)return;

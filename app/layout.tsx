@@ -8,8 +8,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "키릭의 짝 맞추기 사천성",
-  description: "큰 화면으로 즐기는 키릭의 짝 맞추기 사천성. 20탄 도전, 생생한 효과음, 점수 기록.",
+  title: "라스트가든(키릭의 짝 맞추기 사천성게임)",
+  description: "큰 화면으로 즐기는 라스트가든(키릭의 짝 맞추기 사천성게임). 9탄 라스트 가든 도전, 생생한 효과음, 점수 기록.",
   other: {
     "codex-preview": "development",
   },
