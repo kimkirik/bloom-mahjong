@@ -1396,7 +1396,7 @@ export default function Home() {
                   </button>
                 </div>
               )}
-              <small className="landing-version">라스트가든(키릭의 짝 맞추기 사천성게임) v1.3.0 · © Kimkirik</small>
+              <small className="landing-version">라스트가든(키릭의 짝 맞추기 사천성게임) v1.3.6 · © Kimkirik</small>
             </div>
           </div>
         )}

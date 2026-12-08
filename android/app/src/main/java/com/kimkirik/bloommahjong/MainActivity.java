@@ -37,9 +37,12 @@ public class MainActivity extends Activity {
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
-        webView.getSettings().setLoadWithOverviewMode(true);
+        webView.getSettings().setLoadWithOverviewMode(false);
         webView.getSettings().setUseWideViewPort(true);
+        webView.getSettings().setSupportZoom(false);
+        webView.getSettings().setBuiltInZoomControls(false);
         webView.getSettings().setTextZoom(100);
+        webView.setInitialScale(0);
         webView.addJavascriptInterface(new GameBridge(), "BloomApp");
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -48,7 +51,7 @@ public class MainActivity extends Activity {
             }
         });
         errorView = new TextView(this);
-        errorView.setText("라스트가든(키릭의 짝 맞추기 사천성게임)을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\n라스트가든(키릭의 짝 맞추기 사천성게임) v1.3.5 · © Kimkirik");
+        errorView.setText("라스트가든(키릭의 짝 맞추기 사천성게임)을 불러오지 못했어요.\n인터넷 연결을 확인한 뒤 화면을 터치해 다시 시도해 주세요.\n\n라스트가든(키릭의 짝 맞추기 사천성게임) v1.3.6 · © Kimkirik");
         errorView.setTextColor(Color.rgb(239, 248, 224));
         errorView.setTextSize(18);
         errorView.setGravity(17);
