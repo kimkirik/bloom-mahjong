@@ -1201,7 +1201,7 @@ export default function Home() {
             onClick={() => {
               if (!started) void start(false);
               else if (ended(game.status)) show("end");
-              else show("restart");
+              else void restartCurrentStage();
             }}
           >
             {ended(game.status) ? <Trophy /> : <RotateCcw />}{" "}
@@ -1535,15 +1535,7 @@ export default function Home() {
               <h2>게임을 마칠까요?</h2>
               <p>현재 <b>{fmt(game.score)}점</b></p>
             </div>
-            <div className="exit-actions compact-exit-grid">
-              <button
-                className="exit-action exit-restart"
-                onClick={() => void restartCurrentStage()}
-                disabled={starting}
-              >
-                <span className="exit-action-icon"><RotateCcw /></span>
-                <b>새 게임</b>
-              </button>
+            <div className="exit-actions compact-exit-grid apk-exit-grid">
               <button className="exit-action exit-save" onClick={() => act("quit")}>
                 <span className="exit-action-icon"><Trophy /></span>
                 <b>점수 저장</b>
