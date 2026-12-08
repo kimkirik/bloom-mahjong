@@ -431,3 +431,20 @@ dialog[aria-label="점수 저장"] .modal-scroll{padding:16px 18px 16px!importan
 .compact-save-form{margin:0 0 8px!important}
 .compact-save-row input,.compact-save-row button{height:38px!important;font-size:14px!important}
 .end-quick-actions button{min-height:38px!important;padding:8px 12px!important;font-size:14px!important}
+
+
+/* === 구버전 가로 소형 화면 그리드 재편 규칙 무효화: PC·스마트폰·APK 완전 동일 4단 구조 === */
+.game-app:not(.landing-mode){display:flex!important;flex-direction:column!important;grid-template-columns:none!important;grid-template-rows:none!important}
+.game-app:not(.landing-mode)>header,
+.game-app:not(.landing-mode)>.game-top,
+.game-app:not(.landing-mode)>footer{display:flex!important;position:static!important;grid-area:auto!important;width:100%!important;opacity:1!important;visibility:visible!important}
+.game-app:not(.landing-mode)>.board-shell{display:flex!important;flex-direction:column!important;grid-area:auto!important;flex:1!important;min-height:0!important}
+.game-app:not(.landing-mode) .brand,
+.game-app:not(.landing-mode) header nav,
+.game-app:not(.landing-mode) .garden-title,
+.game-app:not(.landing-mode) .stats,
+.game-app:not(.landing-mode) .stage-track,
+.game-app:not(.landing-mode) footer .tools,
+.game-app:not(.landing-mode) footer .exit-game{display:flex!important;position:static!important;grid-area:auto!important}
+.game-app:not(.landing-mode) .stage-progress{display:flex!important}
+.landing-mode>header,.landing-mode>.game-top,.landing-mode>footer{display:none!important}
