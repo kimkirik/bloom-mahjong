@@ -401,6 +401,7 @@ export default function Home() {
   const exitImmediately = useCallback(() => {
     freeze();
     stopBackgroundMusic();
+    stopFinaleAudio();
     const appWindow = window as typeof window & {
       BloomApp?: { exitGame: () => void };
     };
@@ -408,27 +409,34 @@ export default function Home() {
       appWindow.BloomApp.exitGame();
       return;
     }
-    const fresh = newGame(47921);
-    session.current = null;
-    events.current = [];
-    g.current = fresh;
-    setGame(fresh);
-    setRemaining(fresh.remainingMs);
-    selectTile(null);
-    setFeedback("");
-    setEffect(null);
-    setWrongTiles([]);
-    if (effectTimer.current) clearTimeout(effectTimer.current);
-    comboRef.current = 0;
-    setCombo(0);
-    setSaved(false);
-    setStageTest(false);
-    setLocalOnly(false);
-    overlayRef.current = null;
-    setOverlay(null);
-    startedRef.current = false;
-    setStarted(false);
-    setNotice("처음 화면으로 돌아왔어요.");
+    try {
+      window.open("", "_self");
+      window.close();
+    } catch {}
+    setTimeout(() => {
+      if (window.closed) return;
+      const fresh = newGame(47921);
+      session.current = null;
+      events.current = [];
+      g.current = fresh;
+      setGame(fresh);
+      setRemaining(fresh.remainingMs);
+      selectTile(null);
+      setFeedback("");
+      setEffect(null);
+      setWrongTiles([]);
+      if (effectTimer.current) clearTimeout(effectTimer.current);
+      comboRef.current = 0;
+      setCombo(0);
+      setSaved(false);
+      setStageTest(false);
+      setLocalOnly(false);
+      overlayRef.current = null;
+      setOverlay(null);
+      startedRef.current = false;
+      setStarted(false);
+      setNotice("브라우저 정책으로 탭이 자동으로 닫히지 않아 처음 화면으로 돌아왔어요.");
+    }, 150);
   }, [freeze, selectTile]);
   const inform = useCallback((message: string) => {
     setNotice(message);
@@ -1159,15 +1167,13 @@ export default function Home() {
             {ended(game.status) ? <Trophy /> : <RotateCcw />}{" "}
             {ended(game.status) ? "결과" : "새 게임"}
           </button>
-          {!apkMode && (
-            <button
-              className="exit-game"
-              onClick={() => show("restart")}
-              disabled={!started || !!overlay || ended(game.status)}
-            >
-              <LogOut /> 종료
-            </button>
-          )}
+          <button
+            className="exit-game"
+            onClick={() => show("restart")}
+            disabled={!started || !!overlay || ended(game.status)}
+          >
+            <LogOut /> 종료
+          </button>
         </div>
         <div
           className="stage-center-badge"
@@ -1489,7 +1495,7 @@ export default function Home() {
               <h2>게임을 마칠까요?</h2>
               <p>현재 <b>{fmt(game.score)}점</b></p>
             </div>
-            <div className={`exit-actions compact-exit-grid ${apkMode ? "apk-exit-grid" : ""}`}>
+            <div className="exit-actions compact-exit-grid">
               <button
                 className="exit-action exit-restart"
                 onClick={() => void start(false)}
@@ -1502,12 +1508,10 @@ export default function Home() {
                 <span className="exit-action-icon"><Trophy /></span>
                 <b>점수 저장</b>
               </button>
-              {!apkMode && (
-                <button className="exit-action exit-quit" onClick={exitImmediately}>
-                  <span className="exit-action-icon"><LogOut /></span>
-                  <b>종료</b>
-                </button>
-              )}
+              <button className="exit-action exit-quit" onClick={exitImmediately}>
+                <span className="exit-action-icon"><LogOut /></span>
+                <b>{apkMode ? "앱 종료" : "탭 닫기"}</b>
+              </button>
               <button className="exit-action exit-continue" onClick={close}>
                 <span className="exit-action-icon"><Play /></span>
                 <b>계속하기</b>
