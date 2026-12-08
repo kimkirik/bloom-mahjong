@@ -1510,7 +1510,7 @@ export default function Home() {
               </button>
               <button className="exit-action exit-quit" onClick={exitImmediately}>
                 <span className="exit-action-icon"><LogOut /></span>
-                <b>{apkMode ? "앱 종료" : "탭 닫기"}</b>
+                <b>{apkMode ? "앱 종료" : "나가기"}</b>
               </button>
               <button className="exit-action exit-continue" onClick={close}>
                 <span className="exit-action-icon"><Play /></span>
