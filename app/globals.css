@@ -372,3 +372,62 @@ header nav button,footer .tools button{white-space:nowrap}
 .inline-rank-btn{display:inline-flex!important;margin-left:6px;padding:3px 9px!important;font-size:12px!important}
 .end-quick-actions{display:flex;gap:8px;width:100%;margin-top:4px}
 .end-quick-actions button{flex:1;padding:11px 14px!important;min-height:44px;white-space:nowrap}
+
+
+/* === APK · 스마트폰 · PC 완전 동일 화면 통일 & 새 게임/종료 팝업 한눈에 보기 === */
+/* 1. 모든 기기(PC/스마트폰/APK)에서 동일한 1줄 헤더 + 1줄 스탯 + 보드 + 1줄 푸터 비율 스케일링 */
+.game-app{height:100dvh!important;min-height:0!important;padding:0 clamp(8px,2.2vw,32px)!important;overflow:hidden}
+header{height:clamp(40px,6.8vh,68px)!important;min-height:0!important;padding:0!important;gap:clamp(6px,1.2vw,16px)!important;flex-wrap:nowrap!important}
+.brand{gap:clamp(5px,.8vw,10px)!important;min-width:0;flex-shrink:1}
+.brand b{font-size:clamp(15px,2.2vw,25px)!important;letter-spacing:clamp(1px,.25vw,4px)!important;white-space:nowrap}
+.brand .brand-sub{display:none!important}
+header nav{gap:clamp(4px,.7vw,10px)!important;flex-wrap:nowrap!important;overflow:visible!important}
+header nav button{padding:clamp(5px,.8vh,9px) clamp(7px,1vw,13px)!important;font-size:clamp(11px,1.25vw,14px)!important;gap:clamp(4px,.5vw,7px)!important;white-space:nowrap!important;flex-shrink:0}
+header nav button svg{width:clamp(14px,1.6vw,18px)!important;height:clamp(14px,1.6vw,18px)!important}
+.game-top{padding:clamp(4px,1vh,14px) 2px!important;gap:clamp(8px,1.5vw,20px)!important;flex-wrap:nowrap!important;align-items:center!important}
+.garden-title{min-width:0;flex:1}
+.garden-title .eyebrow{display:none!important}
+.garden-title h1,.garden-heading-idle{font-size:clamp(14px,1.9vw,24px)!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{gap:clamp(10px,2.6vw,38px)!important;width:auto!important;flex-shrink:0}
+.stats>div{min-width:0!important;flex-direction:row!important;align-items:baseline!important;gap:clamp(4px,.6vw,8px)!important}
+.stats>div>svg{width:clamp(14px,1.5vw,18px)!important;height:clamp(14px,1.5vw,18px)!important;align-self:center}
+.stats span{font-size:clamp(10px,1.1vw,13px)!important;white-space:nowrap}
+.stats strong{font-size:clamp(16px,2.2vw,28px)!important;white-space:nowrap}
+.stats small{font-size:clamp(11px,1.2vw,14px)!important}
+.board-caption{height:clamp(24px,4vh,40px)!important;padding:0 clamp(10px,1.6vw,22px)!important;font-size:clamp(11px,1.2vw,13px)!important}
+.board{padding:clamp(10px,2.2vh,26px) clamp(14px,2.8vw,44px)!important;overflow:visible!important}
+.tile-grid{width:min(94%,190cqh)!important;aspect-ratio:2.02!important;gap:clamp(2px,.38vw,5px)!important}
+.tile{padding:0!important}
+.tile-face{padding:0.5%!important}
+.tile-art{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;transform:scale(1.03)!important}
+footer{min-height:0!important;height:clamp(42px,7.2vh,68px)!important;padding:0!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:clamp(6px,1.2vw,14px)!important}
+footer .stage-track{flex-shrink:0}
+footer .tools{display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;gap:clamp(4px,.7vw,10px)!important;width:auto!important}
+footer .tools button{padding:clamp(5px,.9vh,9px) clamp(8px,1.1vw,14px)!important;font-size:clamp(11px,1.25vw,14px)!important;gap:clamp(4px,.5vw,7px)!important;flex:0 0 auto!important;white-space:nowrap!important}
+footer .tools button svg{width:clamp(14px,1.5vw,18px)!important;height:clamp(14px,1.5vw,18px)!important}
+footer .tools button kbd{display:none!important}
+.footer-note{display:none!important}
+
+/* 2. 새 게임 / 종료 / 결과 / 일시정지 팝업 — 어떤 화면에서도 스크롤 없이 한눈에 전부 보이도록 압축 */
+.modal{width:min(480px,calc(100vw - 24px))!important;max-height:calc(100dvh - 16px)!important}
+.modal .close{width:34px!important;height:34px!important;top:8px!important;right:8px!important}
+.modal .close svg{width:18px!important;height:18px!important}
+dialog[aria-label="게임 마치기"] .modal-scroll,
+dialog[aria-label="일시정지"] .modal-scroll,
+dialog[aria-label="스테이지 완료"] .modal-scroll,
+dialog[aria-label="점수 저장"] .modal-scroll{padding:16px 18px 16px!important;max-height:calc(100dvh - 16px)!important;overflow:auto!important}
+.compact-exit .exit-panel-head{padding:0 28px 8px!important}
+.compact-exit .exit-panel-head h2{margin:0 0 2px!important;font-size:clamp(18px,2.4vw,23px)!important}
+.compact-exit .exit-panel-head p{font-size:13px!important}
+.compact-exit-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:8px!important}
+.compact-exit-grid .exit-action{min-height:46px!important;height:46px!important;grid-template-columns:32px 1fr!important;gap:8px!important;padding:6px 10px!important;border-radius:12px!important}
+.compact-exit-grid .exit-action-icon{width:30px!important;height:30px!important;border-radius:8px!important}
+.compact-exit-grid .exit-action-icon svg{width:17px!important;height:17px!important}
+.compact-exit-grid .exit-action b{font-size:15px!important;line-height:1.1!important}
+.compact-end{padding-top:2px!important}
+.compact-end h2{font-size:clamp(18px,2.4vw,23px)!important;margin:0 0 4px!important;padding-right:30px!important}
+.compact-end .result-score{font-size:clamp(28px,4.5vh,38px)!important;margin:2px 0 4px!important}
+.compact-end .result-detail{margin:0 0 8px!important;padding:4px 10px!important;font-size:12px!important}
+.compact-save-form{margin:0 0 8px!important}
+.compact-save-row input,.compact-save-row button{height:38px!important;font-size:14px!important}
+.end-quick-actions button{min-height:38px!important;padding:8px 12px!important;font-size:14px!important}

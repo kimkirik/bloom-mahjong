@@ -885,7 +885,7 @@ export default function Home() {
   const paused = started && !!overlay && game.status === "playing";
   return (
     <main
-      className={`game-app ${apkMode ? "apk-mode" : ""} ${!started ? "landing-mode" : ""} ${started && game.stage === game.stageCount ? "final-garden" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
+      className={`game-app ${!started ? "landing-mode" : ""} ${started && game.stage === game.stageCount ? "final-garden" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
     >
       <div className="garden-lights" aria-hidden="true">
         <i />
@@ -1330,7 +1330,7 @@ export default function Home() {
               </button>
               <button className="exit-action exit-quit" onClick={exitImmediately}>
                 <span className="exit-action-icon"><LogOut /></span>
-                <b>{apkMode ? "앱 종료" : "처음 화면"}</b>
+                <b>종료</b>
               </button>
               <button className="exit-action exit-continue" onClick={close}>
                 <span className="exit-action-icon"><Play /></span>
@@ -1467,15 +1467,13 @@ export default function Home() {
               >
                 <Play /> 새 게임
               </button>
-              {!apkMode && (
-                <button
-                  className="text-button end-fullscreen"
-                  type="button"
-                  onClick={() => void requestLandscape(true)}
-                >
-                  <Maximize /> 전체화면
-                </button>
-              )}
+              <button
+                className="text-button end-fullscreen"
+                type="button"
+                onClick={() => void requestLandscape(true)}
+              >
+                <Maximize /> 전체화면
+              </button>
             </div>
           </div>
         </Modal>
