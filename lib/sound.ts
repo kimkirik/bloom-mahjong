@@ -1,14 +1,31 @@
 let context:AudioContext|null=null;
 let musicBus:GainNode|null=null,musicSource:AudioBufferSourceNode|null=null,musicBuffer:AudioBuffer|null=null;
-let musicLoading:Promise<AudioBuffer>|null=null;
+let musicLoading:Promise<AudioBuffer>|null=null,rawAudioLoading:Promise<ArrayBuffer>|null=null;
+let finaleBuffer:AudioBuffer|null=null,finaleLoading:Promise<AudioBuffer>|null=null,rawFinaleLoading:Promise<ArrayBuffer>|null=null;
+let finaleSource:AudioBufferSourceNode|null=null,finaleBus:GainNode|null=null;
 let musicWanted=false,musicVolume=.52,musicOffset=0,musicStartedAt=0,musicStage=1,musicRate=1;
 let pulseTimer:ReturnType<typeof setInterval>|null=null,pulseStep=0;
 let musicError=false;
+function fetchAudioBytes(){
+ rawAudioLoading??=fetch('/audio/garden-bgm.mp3').then(r=>{if(!r.ok)throw new Error('Music unavailable');return r.arrayBuffer();}).catch(error=>{rawAudioLoading=null;throw error;});
+ return rawAudioLoading;
+}
+function fetchFinaleBytes(){
+ rawFinaleLoading??=fetch('/audio/finale-fanfare.mp3').then(r=>{if(!r.ok)throw new Error('Finale unavailable');return r.arrayBuffer();}).catch(error=>{rawFinaleLoading=null;throw error;});
+ return rawFinaleLoading;
+}
+function loadFinale(){
+ if(finaleBuffer)return Promise.resolve(finaleBuffer);
+ if(!context)return Promise.reject(new Error('Audio is locked'));
+ const c=context;
+ finaleLoading??=fetchFinaleBytes().then(data=>c.decodeAudioData(data.slice(0))).then(buffer=>{finaleBuffer=buffer;return buffer;}).catch(error=>{finaleLoading=null;throw error;});
+ return finaleLoading;
+}
 function loadMusic(){
  if(musicBuffer)return Promise.resolve(musicBuffer);
  if(!context)return Promise.reject(new Error('Audio is locked'));
  const c=context;
- musicLoading??=fetch('/audio/run-amok.mp3').then(r=>{if(!r.ok)throw new Error('Music unavailable');return r.arrayBuffer();}).then(data=>c.decodeAudioData(data)).then(buffer=>{musicBuffer=buffer;musicError=false;return buffer;}).catch(error=>{musicLoading=null;musicError=true;throw error;});
+ musicLoading??=fetchAudioBytes().then(data=>c.decodeAudioData(data.slice(0))).then(buffer=>{musicBuffer=buffer;musicError=false;return buffer;}).catch(error=>{musicLoading=null;musicError=true;throw error;}).finally(()=>{});
  return musicLoading;
 }
 function stopFinalPulse(){
@@ -16,10 +33,10 @@ function stopFinalPulse(){
 }
 function startFinalPulse(){
  stopFinalPulse();
- if(!context||context.state!=='running'||!musicWanted||musicStage!==9||musicVolume<=0)return;
+ if(!context||context.state!=='running'||!musicWanted||musicStage<49||musicVolume<=0)return;
  pulseStep=0;
  const beat=()=>{
-  if(!context||context.state!=='running'||!musicWanted||musicStage!==9||musicVolume<=0)return;
+  if(!context||context.state!=='running'||!musicWanted||musicStage<49||musicVolume<=0)return;
   const c=context,now=c.currentTime,vol=Math.min(1,musicVolume);
   const step=pulseStep%8;
   // Driving low timpani / heartbeat ostinato
@@ -50,28 +67,29 @@ function startFinalPulse(){
  pulseTimer=setInterval(beat,240);
 }
 function beginMusic(){
- if(!context||context.state!=='running'||!musicWanted||musicSource||!musicBuffer)return;
+ if(!context||!musicWanted||musicSource||!musicBuffer)return;
+ if(context.state!=='running'){void context.resume().then(beginMusic).catch(()=>{});return;}
  const c=context,bus=c.createGain(),source=c.createBufferSource();
- const targetRate=musicStage===9?1.12:1;
+ const targetRate=musicStage>=49?1.12:1;
  source.buffer=musicBuffer;source.loop=true;source.playbackRate.setValueAtTime(targetRate,c.currentTime);
  source.connect(bus);bus.connect(c.destination);
- bus.gain.setValueAtTime(0,c.currentTime);bus.gain.linearRampToValueAtTime(musicVolume,c.currentTime+.5);
+ bus.gain.setValueAtTime(0,c.currentTime);bus.gain.linearRampToValueAtTime(musicVolume,c.currentTime+.25);
  musicStartedAt=c.currentTime;musicRate=targetRate;source.start(0,musicOffset%musicBuffer.duration);musicBus=bus;musicSource=source;
  source.onended=()=>{source.disconnect();bus.disconnect();};
- if(musicStage===9)startFinalPulse();else stopFinalPulse();
+ if(musicStage>=49)startFinalPulse();else stopFinalPulse();
 }
 export function setBackgroundMusic(enabled:boolean,volume=.52,stage=1){
  musicWanted=enabled;musicVolume=Math.max(0,Math.min(1,volume));musicStage=stage;
  if(!enabled){stopBackgroundMusic();return;}
  if(musicBus&&musicSource&&context){
-  const targetRate=stage===9?1.12:1;
+  const targetRate=stage>=49?1.12:1;
   if(musicRate!==targetRate){
    if(musicBuffer)musicOffset=(musicOffset+(context.currentTime-musicStartedAt)*musicRate)%musicBuffer.duration;
    musicStartedAt=context.currentTime;musicRate=targetRate;
    musicSource.playbackRate.setTargetAtTime(targetRate,context.currentTime,.2);
   }
   musicBus.gain.setTargetAtTime(musicVolume,context.currentTime,.15);
-  if(stage===9){if(!pulseTimer)startFinalPulse();}else stopFinalPulse();
+  if(stage>=49){if(!pulseTimer)startFinalPulse();}else stopFinalPulse();
   return;
  }
  void loadMusic().then(beginMusic).catch(()=>{});
@@ -82,8 +100,67 @@ export function stopBackgroundMusic(){
  const source=musicSource,bus=musicBus;musicSource=null;musicBus=null;
  if(source&&bus&&context&&musicBuffer){musicOffset=(musicOffset+(context.currentTime-musicStartedAt)*musicRate)%musicBuffer.duration;bus.gain.cancelScheduledValues(context.currentTime);bus.gain.setTargetAtTime(0,context.currentTime,.06);source.stop(context.currentTime+.2);}
 }
-export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicSource,musicReady:!!musicBuffer,musicError,track:'Run Amok — Kevin MacLeod'};}
-export async function unlockAudio(){try{context??=new AudioContext();if(context.state==='suspended')await context.resume();void loadMusic().catch(()=>{});}catch{}}
+export function audioStatus(){return {context:context?.state??'locked',musicPlaying:!!musicSource,musicReady:!!musicBuffer,musicError,track:'Last Garden BGM'};}
+export async function unlockAudio(){try{context??=new AudioContext();if(context.state==='suspended')await context.resume();void loadMusic().catch(()=>{});void loadFinale().catch(()=>{});}catch{}}
+export function stopFinaleAudio(){
+ const source=finaleSource,bus=finaleBus;finaleSource=null;finaleBus=null;
+ if(source&&bus&&context){try{bus.gain.setTargetAtTime(0,context.currentTime,.05);source.stop(context.currentTime+.12);}catch{}}
+}
+export function playFireworkSound(volume:number,pan=0){
+ if(!context||volume<=0)return;
+ const c=context,now=c.currentTime,vol=Math.min(1,volume);
+ const master=c.createGain(),stereo=c.createStereoPanner();
+ master.gain.value=vol*.58;stereo.pan.value=Math.max(-.85,Math.min(.85,pan));
+ master.connect(stereo);stereo.connect(c.destination);
+ // 1. Launch whistle (ascending)
+ const whistle=c.createOscillator(),wg=c.createGain();
+ whistle.type='sine';whistle.frequency.setValueAtTime(380,now);whistle.frequency.exponentialRampToValueAtTime(1480,now+.22);
+ wg.gain.setValueAtTime(.0001,now);wg.gain.linearRampToValueAtTime(.09,now+.04);wg.gain.exponentialRampToValueAtTime(.0001,now+.24);
+ whistle.connect(wg);wg.connect(master);whistle.start(now);whistle.stop(now+.26);
+ // 2. Aerial burst boom (low thump + noise pop)
+ const burstAt=now+.22;
+ const boom=c.createOscillator(),bg=c.createGain();
+ boom.type='sine';boom.frequency.setValueAtTime(132,burstAt);boom.frequency.exponentialRampToValueAtTime(34,burstAt+.36);
+ bg.gain.setValueAtTime(.0001,burstAt);bg.gain.linearRampToValueAtTime(.55,burstAt+.012);bg.gain.exponentialRampToValueAtTime(.0001,burstAt+.4);
+ boom.connect(bg);bg.connect(master);boom.start(burstAt);boom.stop(burstAt+.42);
+ // 3. Burst noise & glittering crackle tail
+ const popLen=Math.ceil(c.sampleRate*.45);
+ const popBuf=c.createBuffer(1,popLen,c.sampleRate),popData=popBuf.getChannelData(0);
+ for(let i=0;i<popLen;i++)popData[i]=(Math.random()*2-1)*Math.pow(1-i/popLen,1.6);
+ const popSrc=c.createBufferSource(),lp=c.createBiquadFilter(),pg=c.createGain();
+ popSrc.buffer=popBuf;lp.type='bandpass';lp.frequency.value=1200;lp.Q.value=.7;
+ pg.gain.setValueAtTime(.42,burstAt);pg.gain.exponentialRampToValueAtTime(.0001,burstAt+.45);
+ popSrc.connect(lp);lp.connect(pg);pg.connect(master);popSrc.start(burstAt);
+ // Sparkle crackles
+ for(let k=0;k<5;k++){
+  const at=burstAt+.1+k*.07+Math.random()*.04;
+  const clen=Math.ceil(c.sampleRate*.035);
+  const cbuf=c.createBuffer(1,clen,c.sampleRate),cdata=cbuf.getChannelData(0);
+  for(let i=0;i<clen;i++)cdata[i]=(Math.random()*2-1)*Math.pow(1-i/clen,2);
+  const cs=c.createBufferSource(),hp=c.createBiquadFilter(),cg=c.createGain();
+  cs.buffer=cbuf;hp.type='highpass';hp.frequency.value=3600;
+  cg.gain.value=.16*(1-k*.12);
+  cs.connect(hp);hp.connect(cg);cg.connect(master);cs.start(at);
+ }
+ setTimeout(()=>{master.disconnect();stereo.disconnect();},1200);
+}
+export async function playFinaleFanfare(volume:number){
+ stopFinaleAudio();
+ await unlockAudio();
+ if(!context||volume<=0)return;
+ try{
+  const buf=await loadFinale();
+  if(!context)return;
+  const c=context,bus=c.createGain(),source=c.createBufferSource();
+  source.buffer=buf;source.connect(bus);bus.connect(c.destination);
+  bus.gain.setValueAtTime(Math.min(1,volume),c.currentTime);
+  source.start(0);
+  finaleBus=bus;finaleSource=source;
+  source.onended=()=>{if(finaleSource===source){finaleSource=null;finaleBus=null;}source.disconnect();bus.disconnect();};
+ }catch{
+  sound('finale',volume);
+ }
+}
 type SoundKind='select'|'match'|'error'|'win'|'start'|'urgent'|'tick'|'finale';
 export function sound(kind:SoundKind,volume:number,streak=1){
  if(!context||volume<=0)return;

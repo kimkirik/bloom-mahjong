@@ -448,3 +448,116 @@ dialog[aria-label="점수 저장"] .modal-scroll{padding:16px 18px 16px!importan
 .game-app:not(.landing-mode) footer .exit-game{display:flex!important;position:static!important;grid-area:auto!important}
 .game-app:not(.landing-mode) .stage-progress{display:flex!important}
 .landing-mode>header,.landing-mode>.game-top,.landing-mode>footer{display:none!important}
+
+
+/* === 결과 팝업 랭킹 단추 & 모든 팝업 스크롤 없이 한눈에 표시 === */
+.end-ranking-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;border:1px solid #ffe49a66!important;border-radius:10px!important;background:#ffe49a1a!important;color:#fff0be!important;font-weight:600!important}
+.end-ranking-btn:hover{background:#ffe49a30!important}
+dialog[aria-label="게임 마치기"] .modal-scroll,
+dialog[aria-label="일시정지"] .modal-scroll,
+dialog[aria-label="스테이지 완료"] .modal-scroll,
+dialog[aria-label="점수 저장"] .modal-scroll{padding:14px 18px!important;overflow:hidden!important}
+.compact-end .result-score{font-size:clamp(26px,4vh,34px)!important;margin:0 0 4px!important}
+.compact-end .result-detail{margin:0 0 8px!important;padding:4px 10px!important}
+.end-quick-actions{margin-top:6px!important}
+
+
+/* === APK 모드 모달 3버튼 정렬 === */
+.apk-exit-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:440px){.apk-exit-grid{grid-template-columns:1fr!important}}
+
+
+/* === 11~20탄 9행(15x9) 격자 & 연결선 · 20개 진행 점 컴팩트 === */
+.tile-grid.rows-9{grid-template-rows:repeat(9,1fr)!important;width:min(94%,170cqh)!important;aspect-ratio:1.80!important}
+.connection.connection-9{top:-11.1111%!important;bottom:-11.1111%!important}
+.stage-progress i{width:clamp(5px,.65vw,10px)!important}
+
+
+/* === 11~20탄 입체 2층 적층 카드 (뒤에 깔린 1층 카드가 위쪽으로 살짝 보임) === */
+.tile.has-stack{overflow:visible!important;z-index:2}
+.tile.has-stack:hover:not(:disabled){z-index:4}
+.tile.has-stack.selected{z-index:5}
+.tile-under{position:absolute;inset:0;transform:translate(1px,-12%) scale(.96);display:flex;align-items:center;justify-content:center;padding:0.5%;border:1px solid #d7dfc2;border-radius:12%;background:linear-gradient(145deg,#eff2e1 0%,#d7dfc6 100%);box-shadow:0 2px 0 #8ea072;pointer-events:none;opacity:.92;filter:brightness(.88)}
+.tile-face.stacked{position:relative;z-index:1;transform:translate(0,4%);box-shadow:0 4px 0 #8f9e6f,0 7px 10px #041d1a99,inset 0 1px 0 #fff!important;border-color:#fff6c9}
+.tile.has-stack:hover:not(:disabled) .tile-face.stacked{transform:translate(0,-2%)}
+.tile.has-stack.selected .tile-face.stacked{transform:translate(0,-3%) rotate(-2deg)}
+
+
+/* === 테스트 모드(?preview=stageN) 스테이지 이동 버튼 === */
+.preview-stage-nav{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle}
+.preview-stage-nav button{padding:2px 8px;border-radius:6px;border:1px solid #d9f1b855;background:#ffffff14;color:#e7f6d6;font-size:11px;line-height:1.4}
+.preview-stage-nav button:hover:not(:disabled){background:#ffffff28}
+
+
+/* === 로컬 테스트 전용 스테이지 선택기 === */
+.local-stage-picker{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:10px;background:#0a261f99;border:1px solid #d9f1b844}
+.local-stage-picker select{background:#12382e;color:#f2f7e9;border:1px solid #d9f1b855;border-radius:7px;padding:5px 8px;font-size:13px}
+.local-stage-picker button{padding:5px 10px!important;font-size:13px!important;border-radius:7px;background:#daf2a124;color:#daf2a1}
+
+
+/* === 보드 상단 줄 제거 후 카드 최대 확장 === */
+.board{padding:clamp(8px,1.4vh,16px) clamp(12px,2vw,30px)!important}
+.tile-grid{width:min(96%,202cqh)!important}
+.tile-grid.rows-9{width:min(96%,180cqh)!important}
+
+
+/* === 초대형 이름 + 불꽃놀이 + 팡파레 엔딩 무대 === */
+.grand-finale-stage{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#122d3a 0%,#071522 65%,#030a12 100%);overflow:hidden}
+.fireworks-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.grand-finale-content{position:relative;z-index:2;text-align:center;max-width:min(860px,94vw);padding:clamp(18px,3vh,36px) clamp(16px,4vw,44px);border-radius:28px;background:radial-gradient(ellipse at center,#0e2d34aa,#06151ecc);border:1px solid #ffe79955;box-shadow:0 0 80px #ffd86b24,inset 0 0 36px #ffffff0d;backdrop-filter:blur(4px)}
+.grand-finale-eyebrow{display:inline-block;font-size:clamp(11px,1.5vw,14px);letter-spacing:4px;color:#ffe695;font-weight:700;margin-bottom:8px}
+.grand-finale-name{margin:0;font-family:'BLOOM Jua',sans-serif;font-weight:400;font-size:clamp(46px,9vw,108px);line-height:1.08;letter-spacing:2px;color:#fff6cc;text-shadow:0 0 28px #ffe17a,0 0 60px #ffaa44aa,0 6px 0 #7e5222;animation:finale-name-glow 1.8s ease-in-out infinite alternate;word-break:keep-all}
+.grand-finale-sub{margin:10px 0 4px;font-size:clamp(15px,2.2vw,22px);color:#d7f5de}
+.grand-finale-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
+.grand-finale-actions button{min-height:44px;padding:10px 18px;white-space:nowrap}
+@keyframes finale-name-glow{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.03);filter:brightness(1.12)}}
+
+
+/* === 랭킹 테이블(이름 · 날짜 · 스테이지 · 걸린시간) === */
+.ranking-heading{margin:0 0 10px!important;font-size:24px!important}
+.ranking-table th,.ranking-table td{white-space:nowrap;font-size:13px;padding:7px 6px}
+.rank-date{color:#a8c5b6;font-size:12px!important}
+.rank-elapsed{font-variant-numeric:tabular-nums;color:#daf2a1}
+
+
+/* === 상단 왼쪽 컨트롤(힌트·정지·새 게임·종료) + 중앙 스테이지 번호 + 하단 여백 최소화 === */
+.game-app:not(.landing-mode){padding-bottom:clamp(8px,1.4vh,16px)!important}
+.game-top{display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;gap:clamp(6px,1.2vw,16px)!important;padding:clamp(4px,.8vh,12px) 2px!important}
+.top-tools{display:flex;align-items:center;gap:clamp(4px,.6vw,8px);justify-self:start;flex-wrap:nowrap}
+.top-tools button{display:inline-flex;align-items:center;gap:clamp(3px,.4vw,6px);padding:clamp(5px,.8vh,8px) clamp(7px,1vw,12px);border-radius:10px;background:#ffffff14;border:1px solid #ffffff24;color:#eef6e4;font-size:clamp(11px,1.2vw,14px);white-space:nowrap}
+.top-tools button:hover:not(:disabled){background:#ffffff24}
+.top-tools button b{color:#ffe68f;font-weight:700}
+.top-tools button svg{width:clamp(13px,1.4vw,17px);height:clamp(13px,1.4vw,17px)}
+.top-tools .exit-game{background:#7d3a4b33;border-color:#ffb3c155;color:#ffd9e0}
+.stage-center-badge{justify-self:center;display:inline-flex;align-items:center;gap:6px;padding:clamp(4px,.7vh,7px) clamp(10px,1.4vw,16px);border-radius:999px;background:#0e2e26cc;border:1px solid #daf2a155;box-shadow:0 2px 10px #0003;white-space:nowrap}
+.stage-center-num{display:inline-flex;align-items:baseline;gap:3px;font-family:'BLOOM Jua',sans-serif}
+.stage-center-num b{font-size:clamp(17px,2.2vw,24px);color:#daf2a1;font-weight:400;line-height:1}
+.stage-center-num small{font-size:clamp(11px,1.2vw,13px);color:#b7d1c3}
+.stage-step-btn{padding:2px 6px;border-radius:6px;background:#ffffff18;color:#e6f6d4;font-size:11px;line-height:1.2}
+.game-top .stats{justify-self:end}
+
+
+/* === 맞추면 터지는 문구 위치 화면 정가운데 === */
+.feedback-layer{align-items:center!important;padding-top:0!important}
+.feedback-layer .feedback-copy{transform:scale(.9);transform-origin:center center}
+
+
+/* === 스마트폰 가로 화면(667px 등) 최상단 우측 메뉴 버튼 겹침·잘림 방지 === */
+header nav button,header nav button:last-child{width:auto!important;min-width:max-content!important;font-size:clamp(11px,1.2vw,14px)!important;padding:clamp(4px,.7vh,8px) clamp(6px,.9vw,12px)!important;gap:clamp(3px,.45vw,7px)!important;overflow:visible!important}
+header nav button .music-label{display:inline!important}
+@media(max-width:760px){
+ header nav button .music-label{display:none!important}
+}
+
+
+/* === 게임 방법 모달 하단 제작자 이름 === */
+.rules-author{margin:10px 0 0;text-align:center;font-size:12px;color:#b7d4c4;letter-spacing:.5px}
+
+
+/* === 갤럭시 탭 등 고해상도 태블릿 선명 렌더링 보강 === */
+.tile-art{image-rendering:-webkit-optimize-contrast;backface-visibility:hidden}
+@media(min-width:960px) and (min-height:620px){
+ .board{padding:clamp(10px,1.6vh,18px) clamp(16px,2.4vw,34px)!important}
+ .tile-grid{width:min(96%,204cqh)!important}
+ .tile-grid.rows-9{width:min(96%,182cqh)!important}
+}

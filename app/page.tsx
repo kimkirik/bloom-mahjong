@@ -49,6 +49,9 @@ import {
   sound,
   setBackgroundMusic,
   stopBackgroundMusic,
+  playFinaleFanfare,
+  stopFinaleAudio,
+  playFireworkSound,
   audioStatus,
 } from "../lib/sound";
 import { tileArtStyle as artStyle } from "../lib/tile-art";
@@ -76,6 +79,14 @@ const fmt = (n: number) => n.toLocaleString("ko-KR");
 const formatTime = (ms: number) => {
   const n = Math.max(0, Math.ceil(ms / 1000));
   return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+};
+const formatElapsed = (ms: number) => {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 };
 
 function Modal({
@@ -115,6 +126,127 @@ function Modal({
       )}
     </dialog>
   );
+}
+function FireworksCanvas({
+  volume,
+  burstTrigger,
+}: {
+  volume: number;
+  burstTrigger: number;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animId = 0;
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+    const onResize = () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+    window.addEventListener("resize", onResize);
+
+    type Particle = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      alpha: number;
+      decay: number;
+      color: string;
+      size: number;
+    };
+    const particles: Particle[] = [];
+    const palette = [
+      "#ffe875",
+      "#ff85b3",
+      "#8cffdb",
+      "#ffd166",
+      "#b8a9ff",
+      "#ffffff",
+      "#ff9f68",
+    ];
+
+    const spawnBurst = (cx: number, cy: number, withSound: boolean) => {
+      const colorA = palette[Math.floor(Math.random() * palette.length)];
+      const colorB = palette[Math.floor(Math.random() * palette.length)];
+      const count = 64;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+        const speed = 2.2 + Math.random() * 5.6;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.011 + Math.random() * 0.012,
+          color: i % 2 === 0 ? colorA : colorB,
+          size: 2 + Math.random() * 2.6,
+        });
+      }
+      if (withSound) {
+        const pan = (cx / Math.max(1, width)) * 2 - 1;
+        playFireworkSound(volumeRef.current, pan);
+      }
+    };
+
+    // Initial celebratory salvo around the center name
+    spawnBurst(width * 0.25, height * 0.3, true);
+    const t1 = setTimeout(() => spawnBurst(width * 0.75, height * 0.28, true), 340);
+    const t2 = setTimeout(() => spawnBurst(width * 0.5, height * 0.2, true), 700);
+
+    const interval = setInterval(() => {
+      const rx = width * (0.14 + Math.random() * 0.72);
+      const ry = height * (0.14 + Math.random() * 0.48);
+      spawnBurst(rx, ry, true);
+    }, 820);
+
+    const render = () => {
+      ctx.fillStyle = "rgba(4, 15, 24, 0.22)";
+      ctx.fillRect(0, 0, width, height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.065;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      animId = requestAnimationFrame(render);
+    };
+    animId = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(animId);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearInterval(interval);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [burstTrigger]);
+
+  return <canvas ref={canvasRef} className="fireworks-canvas" aria-hidden="true" />;
 }
 function ArcadeFeedback({ good, combo }: { good: boolean; combo: number }) {
   const word =
@@ -205,7 +337,10 @@ export default function Home() {
     [scores, setScores] = useState<Score[]>([]),
     [scoreError, setScoreError] = useState(""),
     [loadingScores, setLoadingScores] = useState(false);
+  const [finaleBurst, setFinaleBurst] = useState(0);
   const [stageTest, setStageTest] = useState(false);
+  const [localHostTest, setLocalHostTest] = useState(false);
+  const [pickStage, setPickStage] = useState(50);
   const [localOnly, setLocalOnly] = useState(false);
   const [feedbackId, setFeedbackId] = useState(0),
     [wrongTiles, setWrongTiles] = useState<number[]>([]);
@@ -304,49 +439,62 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [notice]);
   useEffect(() => {
-    setApkMode(new URLSearchParams(window.location.search).get("apk") === "1");
+    const appWindow = window as typeof window & { BloomApp?: unknown };
+    setApkMode(
+      new URLSearchParams(window.location.search).get("apk") === "1" ||
+        Boolean(appWindow.BloomApp),
+    );
+    const host = window.location.hostname;
+    setLocalHostTest(host === "127.0.0.1" || host === "localhost");
   }, []);
-  // Review routes make the final stage and its ending playable before an APK release.
+  // Review routes make any stage and the finale directly playable for testing.
   useEffect(() => {
     const preview = new URLSearchParams(window.location.search).get("preview");
-    if (preview !== "finale" && preview !== "last") return;
-    if (preview === "last") {
-      const lastState: GameState = {
-        ...newGame(9009009, STAGE_COUNT),
-        stage: STAGE_COUNT,
-        board: makeBoard(9009009, STAGE_COUNT),
-        hints: 1,
-        remainingMs: STAGE_SECONDS[STAGE_COUNT - 1] * 1000,
+    if (!preview) return;
+    const stageMatch = /^stage(\d+)$/.exec(preview);
+    if (preview === "last" || stageMatch) {
+      const targetStage = stageMatch
+        ? Math.min(STAGE_COUNT, Math.max(1, Number(stageMatch[1])))
+        : STAGE_COUNT;
+      const previewState: GameState = {
+        ...newGame(9009000 + targetStage, STAGE_COUNT),
+        stage: targetStage,
+        board: makeBoard(9009000 + targetStage, targetStage),
+        hints: targetStage === STAGE_COUNT ? 1 : 3,
+        remainingMs: STAGE_SECONDS[targetStage - 1] * 1000,
         status: "playing",
       };
-      g.current = lastState;
-      setGame(lastState);
-      setRemaining(lastState.remainingMs);
+      g.current = previewState;
+      setGame(previewState);
+      setRemaining(previewState.remainingMs);
       setStarted(true);
       setStageTest(true);
       startedRef.current = true;
       clock.current = { elapsed: 0, at: performance.now(), running: true };
-      setNotice("9탄 라스트 가든 테스트 · 이 판은 기록에 저장되지 않아요.");
       return;
     }
-    const finalState: GameState = {
-      ...newGame(20261207, STAGE_COUNT),
-      stage: STAGE_COUNT,
-      board: Array(120).fill(-1),
-      score: 52400,
-      matched: 60,
-      bonus: 4000,
-      status: "won",
-    };
-    g.current = finalState;
-    setGame(finalState);
-    setRemaining(finalState.remainingMs);
-    setStarted(true);
-    setStageTest(true);
-    startedRef.current = true;
-    clock.current = { elapsed: 0, at: performance.now(), running: false };
-    overlayRef.current = "finale";
-    setOverlay("finale");
+    if (preview !== "finale") return;
+    if (preview === "finale") {
+      const finalState: GameState = {
+        ...newGame(20261207, STAGE_COUNT),
+        stage: STAGE_COUNT,
+        board: Array(135).fill(-1),
+        score: 854110,
+        matched: 2988,
+        bonus: 6500,
+        status: "won",
+      };
+      g.current = finalState;
+      setGame(finalState);
+      setRemaining(finalState.remainingMs);
+      setStarted(true);
+      setStageTest(true);
+      startedRef.current = true;
+      clock.current = { elapsed: 0, at: performance.now(), running: false };
+      overlayRef.current = "end";
+      setOverlay("end");
+      return;
+    }
   }, []);
   useEffect(() => {
     volumeRef.current = volume;
@@ -367,13 +515,14 @@ export default function Home() {
         setMusicVolume(Math.min(1, Math.max(0, +v)));
     } catch {}
   }, []);
+  useEffect(() => () => stopBackgroundMusic(), []);
   useEffect(() => {
     const update = () =>
       setBackgroundMusic(
         music &&
           started &&
-          game.status === "playing" &&
-          !overlay &&
+          !ended(game.status) &&
+          overlay !== "pause" &&
           !document.hidden,
         musicVolume,
         game.stage,
@@ -382,7 +531,6 @@ export default function Home() {
     document.addEventListener("visibilitychange", update);
     return () => {
       document.removeEventListener("visibilitychange", update);
-      stopBackgroundMusic();
     };
   }, [music, musicVolume, started, overlay, game.status, game.stage]);
   const toggleMusic = async () => {
@@ -395,8 +543,8 @@ export default function Home() {
     });
   };
   const replayFinaleFanfare = useCallback(async () => {
-    await unlockAudio();
-    sound("finale", volumeRef.current);
+    setFinaleBurst((n) => n + 1);
+    await playFinaleFanfare(volumeRef.current);
   }, []);
   const changeMusicVolume = (v: number) => {
     setMusicVolume(v);
@@ -474,9 +622,10 @@ export default function Home() {
   const start = useCallback(
     async (full = false) => {
       if (starting) return;
+      stopFinaleAudio();
       setStarting(true);
       setSaveError("");
-      void unlockAudio();
+      await unlockAudio();
       if (full) void requestLandscape(true);
       try {
         const r = await fetch("/api/sessions", {
@@ -537,11 +686,6 @@ export default function Home() {
         clock.current = { elapsed: 0, at: performance.now(), running: true };
         lock.current = 0;
         sound("start", volumeRef.current);
-        inform(
-          message === "지원하지 않는 게임 구성입니다."
-            ? "9탄 게임을 시작했어요. 온라인 기록 서버가 갱신되는 동안 이 판은 기기 안에서만 저장돼요."
-            : "오프라인/로컬 모드로 게임을 시작했어요. 이 판은 기록 서버에 저장되지 않아요.",
-        );
       } finally {
         setStarting(false);
       }
@@ -610,8 +754,8 @@ export default function Home() {
         sound("win", volumeRef.current);
         show("clear");
       } else if (state.status === "won") {
-        sound("finale", volumeRef.current);
-        show("finale");
+        sound("win", volumeRef.current);
+        show("end");
       } else if (ended(state.status)) {
         show("end");
       } else if (kind === "next") {
@@ -742,7 +886,16 @@ export default function Home() {
   );
   const save = async () => {
     if (saving || saved) return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
     setSaveError("");
+    if (stageTest || localOnly) {
+      setSaved(true);
+      setFinaleBurst((n) => n + 1);
+      show("finale");
+      void playFinaleFanfare(volumeRef.current);
+      return;
+    }
     setSaving(true);
     try {
       const r = await fetch("/api/scores", {
@@ -751,7 +904,7 @@ export default function Home() {
         body: JSON.stringify({
           id: session.current?.id,
           token: session.current?.token,
-          name,
+          name: trimmed,
           events: events.current,
         }),
       });
@@ -760,7 +913,13 @@ export default function Home() {
       if (data.record.score !== g.current.score)
         throw new Error("점수 확인에 실패했습니다. 다시 시도해 주세요.");
       setSaved(true);
-      void loadScores();
+      if (g.current.status === "won") {
+        setFinaleBurst((n) => n + 1);
+        show("finale");
+        void playFinaleFanfare(volumeRef.current);
+      } else {
+        void loadScores();
+      }
     } catch (e) {
       setSaveError(
         e instanceof Error
@@ -881,11 +1040,43 @@ export default function Home() {
     });
     return () => life.abort();
   }, []);
+  const rows = Math.max(8, Math.round(game.board.length / 15));
+  const jumpPreviewStage = useCallback(
+    async (nextStage: number) => {
+      const target = Math.min(STAGE_COUNT, Math.max(1, nextStage));
+      await unlockAudio();
+      const nextState: GameState = {
+        ...newGame(9009000 + target, STAGE_COUNT),
+        stage: target,
+        board: makeBoard(9009000 + target, target),
+        hints: target === STAGE_COUNT ? 1 : 3,
+        remainingMs: STAGE_SECONDS[target - 1] * 1000,
+        status: "playing",
+      };
+      g.current = nextState;
+      setGame(nextState);
+      setRemaining(nextState.remainingMs);
+      selectTile(null);
+      setFeedback("");
+      setEffect(null);
+      setWrongTiles([]);
+      comboRef.current = 0;
+      setCombo(0);
+      setStageTest(true);
+      setStarted(true);
+      startedRef.current = true;
+      overlayRef.current = null;
+      setOverlay(null);
+      clock.current = { elapsed: 0, at: performance.now(), running: true };
+      sound("start", volumeRef.current);
+    },
+    [selectTile],
+  );
   const count = game.board.filter((n) => n >= 0).length;
   const paused = started && !!overlay && game.status === "playing";
   return (
     <main
-      className={`game-app ${!started ? "landing-mode" : ""} ${started && game.stage === game.stageCount ? "final-garden" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
+      className={`game-app ${!started ? "landing-mode" : ""} ${started && game.stage >= game.stageCount - 1 ? "final-garden" : ""} ${started && remaining <= 30000 && game.status === "playing" ? "time-pressure" : ""} ${combo >= 6 ? "bloom-streak" : ""}`}
     >
       <div className="garden-lights" aria-hidden="true">
         <i />
@@ -905,7 +1096,7 @@ export default function Home() {
         </div>
         <nav aria-label="게임 메뉴">
           <button onClick={openScores}>
-            <Trophy /> 기록실
+            <Trophy /> 랭킹
           </button>
           <button onClick={() => show("rules")}>
             <CircleHelp /> 게임 방법
@@ -930,29 +1121,81 @@ export default function Home() {
             <Music2 />
             <span className="music-label">배경음악</span>
           </button>
-          <button onClick={toggleFullscreen}>
-            {fullscreen ? <Minimize /> : <Maximize />}{" "}
-            {fullscreen ? "화면 복귀" : "전체화면"}
-          </button>
+          {!apkMode && (
+            <button onClick={toggleFullscreen}>
+              {fullscreen ? <Minimize /> : <Maximize />}{" "}
+              {fullscreen ? "화면 복귀" : "전체화면"}
+            </button>
+          )}
         </nav>
       </header>
       <section className="game-top">
-        <div className="garden-title">
-          <span className="eyebrow">
-            <Sparkles /> LAST GARDEN
+        <div className="top-tools">
+          <button
+            onClick={hint}
+            disabled={
+              !started || !!overlay || game.status !== "playing" || !game.hints
+            }
+            title="힌트 · H"
+          >
+            <Lightbulb /> 힌트 <b>{game.hints}</b>
+          </button>
+          <button
+            onClick={() => show("pause")}
+            disabled={!started || !!overlay || game.status !== "playing"}
+            title="일시정지 · P"
+          >
+            <Pause /> 정지
+          </button>
+          <button
+            onClick={() => {
+              if (!started) void start(false);
+              else if (ended(game.status)) show("end");
+              else show("restart");
+            }}
+          >
+            {ended(game.status) ? <Trophy /> : <RotateCcw />}{" "}
+            {ended(game.status) ? "결과" : "새 게임"}
+          </button>
+          {!apkMode && (
+            <button
+              className="exit-game"
+              onClick={() => show("restart")}
+              disabled={!started || !!overlay || ended(game.status)}
+            >
+              <LogOut /> 종료
+            </button>
+          )}
+        </div>
+        <div
+          className="stage-center-badge"
+          aria-label={`${game.stageCount}단계 중 ${game.stage}단계`}
+        >
+          {stageTest && (
+            <button
+              type="button"
+              className="stage-step-btn"
+              onClick={() => void jumpPreviewStage(game.stage - 1)}
+              disabled={game.stage <= 1}
+              aria-label="이전 탄"
+            >
+              ◀
+            </button>
+          )}
+          <span className="stage-center-num">
+            <b>{String(game.stage).padStart(2, "0")}</b>
+            <small>/ {game.stageCount}탄</small>
           </span>
-          {started ? (
-            <h1>
-              {game.stage === game.stageCount
-                ? "라스트 가든 — 마지막 짝을 찾아요!"
-                : game.stage === 1
-                ? "꽃피는 콤보 타임!"
-                : `정원 ${game.stage}, 계속 피워봐요!`}
-            </h1>
-          ) : (
-            <h2 className="garden-heading-idle">
-              꽃피는 콤보 타임!
-            </h2>
+          {stageTest && (
+            <button
+              type="button"
+              className="stage-step-btn"
+              onClick={() => void jumpPreviewStage(game.stage + 1)}
+              disabled={game.stage >= game.stageCount}
+              aria-label="다음 탄"
+            >
+              ▶
+            </button>
           )}
         </div>
         <div className="stats">
@@ -980,29 +1223,12 @@ export default function Home() {
         </div>
       </section>
       <section className="board-shell" aria-label="마작 게임판">
-        <div className="board-caption">
-          <span>
-            {game.stage === game.stageCount ? "마지막" : `${game.stage}번째`}{" "}
-            정원{" "}
-            <em>
-              {String(game.stage).padStart(2, "0")} / {game.stageCount}
-            </em>
-          </span>
-          <div
-            className={`streak-meter ${combo > 0 ? "active" : ""}`}
-            aria-label={`연속 성공 ${combo}회`}
-          >
-            <Sparkles />
-            <b>{combo > 0 ? `${combo} COMBO` : "준비 완료!"}</b>
-            <span className="streak-pips" aria-hidden="true">
-              {Array.from({ length: 6 }, (_, i) => (
-                <i key={i} className={i < Math.min(combo, 6) ? "lit" : ""} />
-              ))}
-            </span>
-          </div>
-        </div>
         <div className={`board ${paused ? "obscured" : ""}`}>
-          <div className="tile-grid" role="group" aria-label="15열 8행 타일">
+          <div
+            className={`tile-grid ${rows === 9 ? "rows-9" : ""}`}
+            role="group"
+            aria-label={`15열 ${rows}행 타일`}
+          >
             <div className="board-watermark" aria-hidden="true">
               <Flower2 />
               <span>짝 맞추기</span>
@@ -1039,8 +1265,8 @@ export default function Home() {
             ))}
             {effect && (
               <svg
-                className="connection"
-                viewBox="-100 -100 1700 1000"
+                className={`connection ${rows === 9 ? "connection-9" : ""}`}
+                viewBox={`-100 -100 1700 ${rows * 100 + 200}`}
                 preserveAspectRatio="none"
                 aria-hidden="true"
                 key={effect.id}
@@ -1051,7 +1277,7 @@ export default function Home() {
                       const cx =
                         p.x < 0 ? -32 : p.x >= 15 ? 1532 : p.x * 100 + 50;
                       const cy =
-                        p.y < 0 ? -32 : p.y >= 8 ? 832 : p.y * 100 + 50;
+                        p.y < 0 ? -32 : p.y >= rows ? rows * 100 + 32 : p.y * 100 + 50;
                       return `${cx},${cy}`;
                     })
                     .join(" ")}
@@ -1098,7 +1324,31 @@ export default function Home() {
               <button className="text-button landing-ranking" onClick={openScores}>
                 <Trophy /> 랭킹 보기
               </button>
-              <small className="landing-version">라스트가든(키릭의 짝 맞추기 사천성게임) v1.2.1 · © Kimkirik</small>
+              {localHostTest && (
+                <div className="local-stage-picker">
+                  <select
+                    aria-label="테스트할 스테이지 선택"
+                    value={pickStage}
+                    onChange={(e) => setPickStage(Number(e.target.value))}
+                  >
+                    {Array.from({ length: STAGE_COUNT }, (_, i) => i + 1).map(
+                      (s) => (
+                        <option key={s} value={s}>
+                          {s}탄 ({s >= 11 ? "15×9" : "15×8"})
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => void jumpPreviewStage(pickStage)}
+                  >
+                    이 탄 바로 시작
+                  </button>
+                </div>
+              )}
+              <small className="landing-version">라스트가든(키릭의 짝 맞추기 사천성게임) v1.3.0 · © Kimkirik</small>
             </div>
           </div>
         )}
@@ -1117,67 +1367,6 @@ export default function Home() {
           combo={combo}
         />
       )}
-      <footer>
-        <div
-          className="stage-track"
-          aria-label={`${game.stageCount}단계 중 ${game.stage}단계`}
-        >
-          <span className="current" data-total={game.stageCount}>
-            {String(game.stage).padStart(2, "0")}
-          </span>
-          <div className="stage-progress" aria-hidden="true">
-            {Array.from({ length: game.stageCount }, (_, i) => (
-              <i
-                key={i}
-                className={
-                  i === game.stage - 1
-                    ? "active"
-                    : i < game.stage - 1
-                      ? "done"
-                      : ""
-                }
-              />
-            ))}
-          </div>
-        </div>
-        <div className="tools">
-          <button
-            onClick={hint}
-            disabled={
-              !started || !!overlay || game.status !== "playing" || !game.hints
-            }
-          >
-            <Lightbulb /> 힌트 <b>{game.hints}</b>
-            <kbd>H</kbd>
-          </button>
-          <button
-            onClick={() => show("pause")}
-            disabled={!started || !!overlay || game.status !== "playing"}
-          >
-            <Pause /> 일시정지 <kbd>P</kbd>
-          </button>
-          <button
-            onClick={() => {
-              if (!started) void start(false);
-              else if (ended(game.status)) show("end");
-              else show("restart");
-            }}
-          >
-            {ended(game.status) ? <Trophy /> : <RotateCcw />}{" "}
-            {ended(game.status) ? "결과 보기" : "새 게임"}
-          </button>
-          <button
-            className="exit-game"
-            onClick={() => show("restart")}
-            disabled={!started || !!overlay || ended(game.status)}
-          >
-            <LogOut /> 게임 종료
-          </button>
-        </div>
-        <span className="footer-note">
-          <Heart /> 한 쌍 +200점 · +2초 · v1.2.1 · © Kimkirik
-        </span>
-      </footer>
       {notice && (
         <div className="toast" role="status">
           {notice}
@@ -1225,9 +1414,9 @@ export default function Home() {
             <li>
               <b>{game.stageCount}개의 정원</b>
               <span>
-                1~8단계는 4분·3분이 번갈아 적용되며, 마지막 9단계(라스트 가든)는
-                꽃잎·다이아몬드 특수 배치(100장)와 1분 50초(힌트 최대 1회)로
-                진행됩니다. 완료 시 단계 × 100점과 남은 초 × 10점이 추가됩니다.
+                1~10단계는 8줄 격자에서 30장부터 다양한 모양으로 늘어나며,
+                11~50단계는 한 줄을 더 얹은 9줄 격자(최대 134장)로 난이도가
+                올라갑니다. 완료 시 단계 × 100점과 남은 초 × 10점이 추가됩니다.
               </span>
             </li>
             <li>
@@ -1269,27 +1458,10 @@ export default function Home() {
               onChange={(e) => changeMusicVolume(+e.target.value)}
             />
           </div>
-          <p className="music-credit">
-            BGM:{" "}
-            <a
-              href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400024"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Run Amok — Kevin MacLeod
-            </a>{" "}
-            ·{" "}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              CC BY 4.0
-            </a>
-          </p>
           <button className="primary wide" onClick={close}>
             알겠어요
           </button>
+          <p className="rules-author">만든 이 · 김키릭 (Kimkirik)</p>
         </Modal>
       )}
       {overlay === "pause" && (
@@ -1315,7 +1487,7 @@ export default function Home() {
               <h2>게임을 마칠까요?</h2>
               <p>현재 <b>{fmt(game.score)}점</b></p>
             </div>
-            <div className="exit-actions compact-exit-grid">
+            <div className={`exit-actions compact-exit-grid ${apkMode ? "apk-exit-grid" : ""}`}>
               <button
                 className="exit-action exit-restart"
                 onClick={() => void start(false)}
@@ -1328,10 +1500,12 @@ export default function Home() {
                 <span className="exit-action-icon"><Trophy /></span>
                 <b>점수 저장</b>
               </button>
-              <button className="exit-action exit-quit" onClick={exitImmediately}>
-                <span className="exit-action-icon"><LogOut /></span>
-                <b>종료</b>
-              </button>
+              {!apkMode && (
+                <button className="exit-action exit-quit" onClick={exitImmediately}>
+                  <span className="exit-action-icon"><LogOut /></span>
+                  <b>종료</b>
+                </button>
+              )}
               <button className="exit-action exit-continue" onClick={close}>
                 <span className="exit-action-icon"><Play /></span>
                 <b>계속하기</b>
@@ -1358,33 +1532,47 @@ export default function Home() {
         </Modal>
       )}
       {overlay === "finale" && (
-        <Modal label="모든 정원 완성">
-          <div className="finale-modal center-modal">
-            <div className="finale-rays" aria-hidden="true" />
-            <div className="finale-confetti" aria-hidden="true">
-              {Array.from({ length: 24 }, (_, i) => (
-                <i key={i} style={{ "--i": i } as CSSProperties} />
-              ))}
+        <div className="grand-finale-stage" role="dialog" aria-modal="true" aria-label="모든 정원 완성 엔딩">
+          <FireworksCanvas volume={volume} burstTrigger={finaleBurst} />
+          <div className="grand-finale-content">
+            <span className="grand-finale-eyebrow">GRAND GARDEN CHAMPION</span>
+            <h2 className="grand-finale-name">{name.trim() || "정원의 주인공"}</h2>
+            <p className="grand-finale-sub">
+              {game.stageCount}개 정원 모두 클리어!
+            </p>
+            <div className="finale-score">
+              <b>{fmt(game.score)}</b>
+              <span>점</span>
             </div>
-            <div className="finale-crown" aria-hidden="true">✦</div>
-            <span className="eyebrow">GRAND GARDEN FINALE</span>
-            <h2>모든 정원을 피워냈어요!</h2>
-            <p className="finale-copy">꽃과 과일 친구들이 당신을 위해<br />신나는 카드 퍼레이드를 시작했어요.</p>
-            <div className="finale-score"><b>{fmt(game.score)}</b><span>점</span></div>
-            <button className="finale-fanfare" onClick={() => void replayFinaleFanfare()}>
-              <Volume2 /> 빵빠레 다시 듣기
-            </button>
-            <div className="finale-dance-grid" aria-label="춤추는 꽃과 과일 카드">
-              {Array.from({ length: 12 }, (_, i) => {
-                const type = (i * 7 + 3) % MOTIFS.length;
-                return <span className="finale-card" key={i} style={{ "--i": i } as CSSProperties}><span className="tile-art" style={artStyle(type)} /></span>;
-              })}
+            <div className="grand-finale-actions">
+              <button
+                className="finale-fanfare"
+                type="button"
+                onClick={() => void replayFinaleFanfare()}
+              >
+                <Volume2 /> 팡파레·불꽃 다시 보기
+              </button>
+              <button
+                className="primary"
+                type="button"
+                disabled={starting}
+                onClick={() => void start(false)}
+              >
+                <Play /> 새 게임
+              </button>
+              <button
+                className="text-button end-ranking-btn"
+                type="button"
+                onClick={() => {
+                  stopFinaleAudio();
+                  openScores();
+                }}
+              >
+                <Trophy /> 랭킹 보기
+              </button>
             </div>
-            <button className="primary wide finale-result" onClick={() => show("end")}>
-              <Trophy /> 점수 확인하고 기록하기
-            </button>
           </div>
-        </Modal>
+        </div>
       )}
       {overlay === "end" && (
         <Modal label="점수 저장" close={close}>
@@ -1410,13 +1598,7 @@ export default function Home() {
                 타일 <b>{game.matched * 2}장</b>
               </span>
             </div>
-            {stageTest || localOnly ? (
-              <p className="save-note">
-                {stageTest
-                  ? "9탄 테스트 판이에요. 정식 게임에서 기록을 저장할 수 있어요."
-                  : "로컬 판 결과예요."}
-              </p>
-            ) : !saved ? (
+            {!saved ? (
               <form
                 className="compact-save-form"
                 onSubmit={(e) => {
@@ -1441,7 +1623,11 @@ export default function Home() {
                     type="submit"
                     disabled={saving}
                   >
-                    {saving ? "저장 중…" : "저장"}
+                    {saving
+                      ? "저장 중…"
+                      : game.status === "won"
+                        ? "엔딩 보기"
+                        : "저장"}
                   </button>
                 </div>
                 {saveError && (
@@ -1452,10 +1638,7 @@ export default function Home() {
               </form>
             ) : (
               <div className="saved-message" role="status">
-                <Check /> {name}님 점수 저장 완료!{" "}
-                <button type="button" className="text-button inline-rank-btn" onClick={openScores}>
-                  기록실 보기
-                </button>
+                <Check /> {name}님 점수 저장 완료!
               </div>
             )}
             <div className="end-quick-actions">
@@ -1468,11 +1651,11 @@ export default function Home() {
                 <Play /> 새 게임
               </button>
               <button
-                className="text-button end-fullscreen"
+                className="text-button end-ranking-btn"
                 type="button"
-                onClick={() => void requestLandscape(true)}
+                onClick={openScores}
               >
-                <Maximize /> 전체화면
+                <Trophy /> 랭킹 보기
               </button>
             </div>
           </div>
@@ -1480,17 +1663,13 @@ export default function Home() {
       )}
       {overlay === "scores" && (
         <Modal
-          label="기록실"
+          label="랭킹"
           close={() => {
             if (ended(game.status) && started) show("end");
             else close();
           }}
         >
-          <span className="eyebrow">키릭의 기록실</span>
-          <h2>차곡차곡, 나의 기록</h2>
-          <p className="modal-intro">
-            저장한 점수를 높은 순서대로 볼 수 있어요.
-          </p>
+          <h2 className="ranking-heading">랭킹</h2>
           {loadingScores ? (
             <p className="empty">기록을 불러오는 중…</p>
           ) : scoreError ? (
@@ -1508,13 +1687,14 @@ export default function Home() {
             </div>
           ) : (
             <div className="score-list">
-              <table>
+              <table className="ranking-table">
                 <thead>
                   <tr>
                     <th>순위</th>
                     <th>이름</th>
-                    <th>점수</th>
-                    <th>도달 탄</th>
+                    <th>날짜</th>
+                    <th>스테이지</th>
+                    <th>걸린시간</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1537,12 +1717,15 @@ export default function Home() {
                       </td>
                       <td>
                         <b>{s.name}</b>
-                        <small>
-                          {new Date(s.created_at).toLocaleDateString("ko-KR")}
-                        </small>
+                        <small>{fmt(s.score)}점</small>
                       </td>
-                      <td>{fmt(s.score)}</td>
-                      <td><b className="rank-stage">{s.stage}탄</b></td>
+                      <td className="rank-date">
+                        {new Date(s.created_at).toLocaleDateString("ko-KR")}
+                      </td>
+                      <td>
+                        <b className="rank-stage">{s.stage}탄</b>
+                      </td>
+                      <td className="rank-elapsed">{formatElapsed(s.elapsed)}</td>
                     </tr>
                   ))}
                 </tbody>
