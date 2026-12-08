@@ -940,6 +940,46 @@ export default function Home() {
       setSaving(false);
     }
   };
+  const restartCurrentStage = useCallback(async () => {
+    if (starting) return;
+    const currentStage = g.current.stage;
+    if (currentStage <= 1) {
+      await start(false);
+      return;
+    }
+    stopFinaleAudio();
+    await unlockAudio();
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    const nextState: GameState = {
+      ...newGame(seed, STAGE_COUNT),
+      stage: currentStage,
+      board: makeBoard(seed, currentStage),
+      hints: currentStage === STAGE_COUNT ? 1 : 3,
+      remainingMs: STAGE_SECONDS[currentStage - 1] * 1000,
+      status: "playing",
+    };
+    session.current = null;
+    events.current = [];
+    g.current = nextState;
+    setGame(nextState);
+    setRemaining(nextState.remainingMs);
+    selectTile(null);
+    setFeedback("");
+    setEffect(null);
+    setWrongTiles([]);
+    if (effectTimer.current) clearTimeout(effectTimer.current);
+    comboRef.current = 0;
+    setCombo(0);
+    setSaved(false);
+    setLocalOnly(true);
+    setStarted(true);
+    startedRef.current = true;
+    overlayRef.current = null;
+    setOverlay(null);
+    clock.current = { elapsed: 0, at: performance.now(), running: true };
+    lock.current = 0;
+    sound("start", volumeRef.current);
+  }, [starting, start, selectTile]);
   // WebMCP exposes the same game actions, with no test-only state changes.
   const apiRef = useRef({ start, act, show, close, elapsed });
   apiRef.current = { start, act, show, close, elapsed };
@@ -1498,7 +1538,7 @@ export default function Home() {
             <div className="exit-actions compact-exit-grid">
               <button
                 className="exit-action exit-restart"
-                onClick={() => void start(false)}
+                onClick={() => void restartCurrentStage()}
                 disabled={starting}
               >
                 <span className="exit-action-icon"><RotateCcw /></span>
@@ -1652,7 +1692,7 @@ export default function Home() {
                 className="primary"
                 type="button"
                 disabled={starting}
-                onClick={() => start(false)}
+                onClick={() => void restartCurrentStage()}
               >
                 <Play /> 새 게임
               </button>
