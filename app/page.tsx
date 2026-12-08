@@ -891,9 +891,11 @@ export default function Home() {
     setSaveError("");
     if (stageTest || localOnly) {
       setSaved(true);
-      setFinaleBurst((n) => n + 1);
-      show("finale");
-      void playFinaleFanfare(volumeRef.current);
+      if (g.current.status === "won") {
+        setFinaleBurst((n) => n + 1);
+        show("finale");
+        void playFinaleFanfare(volumeRef.current);
+      }
       return;
     }
     setSaving(true);
