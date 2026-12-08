@@ -561,3 +561,18 @@ header nav button .music-label{display:inline!important}
  .tile-grid{width:min(96%,204cqh)!important}
  .tile-grid.rows-9{width:min(96%,182cqh)!important}
 }
+
+
+/* === 스탯 오른쪽 나란히 고정 배치 & 매초 움찔거림(폭 변동·애니메이션) 완전 제거 === */
+.game-top{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important}
+.game-top .stats{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;justify-self:end!important;gap:clamp(5px,.8vw,12px)!important;width:auto!important}
+.game-top .stats>div{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex:0 0 auto!important;width:clamp(84px,11.5vw,138px)!important;min-width:0!important;padding:clamp(4px,.7vh,8px) clamp(7px,1vw,12px)!important;gap:4px!important;border-radius:12px!important}
+.game-top .stats>div>svg{flex-shrink:0!important;width:clamp(13px,1.4vw,17px)!important;height:clamp(13px,1.4vw,17px)!important}
+.game-top .stats span{display:none!important}
+.game-top .stats strong{font-family:ui-monospace,'SF Mono','Apple SD Gothic Neo',Arial,sans-serif!important;font-variant-numeric:tabular-nums!important;font-weight:700!important;font-size:clamp(13px,1.65vw,21px)!important;line-height:1!important;letter-spacing:0!important;animation:none!important;transition:none!important;transform:none!important;white-space:nowrap!important;margin-left:auto!important;text-align:right!important}
+.game-top .stats small{font-size:clamp(10px,1vw,12px)!important;font-weight:500!important}
+.stage-center-badge{min-width:clamp(82px,9vw,112px);justify-content:center}
+@media(min-width:1050px){
+ .game-top .stats>div{width:clamp(124px,12.5vw,156px)!important}
+ .game-top .stats span{display:inline!important;font-size:11px!important;white-space:nowrap!important;margin-right:4px!important}
+}
